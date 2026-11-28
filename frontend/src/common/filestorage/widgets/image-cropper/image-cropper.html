@@ -15,7 +15,8 @@
         crossorigin="anonymous"
       ></cropper-image>
       <cropper-shade hidden></cropper-shade>
-      <cropper-handle action="select" plain></cropper-handle>
+      <!--Move canvas -->
+      <cropper-handle action="move" plain></cropper-handle>
       <cropper-selection
         #cropperSelectionRef
         id="cropperSelection"
@@ -25,6 +26,7 @@
       >
         <cropper-grid role="grid" covered></cropper-grid>
         <cropper-crosshair centered></cropper-crosshair>
+        <!-- Move handle in boundaries -->
         <cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle>
         <cropper-handle action="n-resize"></cropper-handle>
         <cropper-handle action="e-resize"></cropper-handle>
