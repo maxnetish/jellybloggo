@@ -40,7 +40,27 @@ export class ImageCropper {
 
   readonly imageBoxHeight = input(200);
 
+  /**
+   * Fixed output width. If only one dimension is set, the other matches it (square).
+   */
+  readonly outputWidth = input<number>();
+
+  /**
+   * Fixed output height. If only one dimension is set, the other matches it (square).
+   */
+  readonly outputHeight = input<number>();
+
   protected readonly imageSourceAsUrl = signal<string | null>(null);
+
+  protected readonly cropAspectRatio = computed(() => {
+    const width = this.outputWidth();
+    const height = this.outputHeight();
+
+    if (width === undefined && height === undefined) return null;
+    if (width === undefined || height === undefined) return 1;
+
+    return width / height;
+  });
 
   protected readonly hasSource = computed(() => this.source() !== null);
 
@@ -80,26 +100,33 @@ export class ImageCropper {
     if (!selection || !cropperImage) return null;
 
     try {
-      // 1. Получаем нативный <img> внутри <cropper-image>, чтобы узнать реальные пиксели (naturalWidth)
-      const nativeImg = await cropperImage.$ready();
-      const imgRect = cropperImage.getBoundingClientRect();
+      const outputWidth = this.outputWidth();
+      const outputHeight = this.outputHeight();
+      let canvasOptions: {width?: number; height?: number};
 
-      // 2. Считаем коэффициент масштабирования: сколько оригинальных пикселей в 1 экранном пикселе
-      // (учитываем поворот на 90°/270°, когда ширина и высота на экране меняются местами)
-      // const isRotated90 = Math.abs(this.baseAngle % 180) === 90;
-      // Не будем учитывать поворот
-      const isRotated90 = false;
-      const naturalW = isRotated90 ? nativeImg.naturalHeight : nativeImg.naturalWidth;
-      const scaleRatio = imgRect.width > 0 ? naturalW / imgRect.width : 1;
+      if (outputWidth !== undefined || outputHeight !== undefined) {
+        canvasOptions = {width: outputWidth, height: outputHeight};
+      } else {
+        // 1. Получаем нативный <img> внутри <cropper-image>, чтобы узнать реальные пиксели (naturalWidth)
+        const nativeImg = await cropperImage.$ready();
+        const imgRect = cropperImage.getBoundingClientRect();
 
-      // 3. Вычисляем итоговые размеры в оригинальных пикселях (но не меньше экранных)
-      const targetWidth = Math.round(selection.width * Math.max(1, scaleRatio));
-      const targetHeight = Math.round(selection.height * Math.max(1, scaleRatio));
+        // 2. Считаем коэффициент масштабирования: сколько оригинальных пикселей в 1 экранном пикселе
+        // (учитываем поворот на 90°/270°, когда ширина и высота на экране меняются местами)
+        // const isRotated90 = Math.abs(this.baseAngle % 180) === 90;
+        // Не будем учитывать поворот
+        const isRotated90 = false;
+        const naturalW = isRotated90 ? nativeImg.naturalHeight : nativeImg.naturalWidth;
+        const scaleRatio = imgRect.width > 0 ? naturalW / imgRect.width : 1;
 
-      const croppedCanvas = await selection.$toCanvas({
-        width: targetWidth,
-        height: targetHeight,
-      });
+        // 3. Вычисляем итоговые размеры в оригинальных пикселях (но не меньше экранных)
+        canvasOptions = {
+          width: Math.round(selection.width * Math.max(1, scaleRatio)),
+          height: Math.round(selection.height * Math.max(1, scaleRatio)),
+        };
+      }
+
+      const croppedCanvas = await selection.$toCanvas(canvasOptions);
       if (!croppedCanvas) return null;
 
       return new Promise<Blob | null>(resolve => {

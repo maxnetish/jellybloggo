@@ -1,13 +1,13 @@
-import { Component, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, effect, inject, input } from '@angular/core';
 import { S3BucketBrowserStore } from './s3-bucket-browser.store';
 import { S3Config } from '../../model/s3-config';
 import { lastSegmentOf } from '../../model/s3-path';
 import { TuiButton, TuiCheckbox, TuiIcon, TuiLink } from '@taiga-ui/core';
-import { TuiCard, TuiElasticContainer } from '@taiga-ui/layout';
+import { TuiElasticContainer } from '@taiga-ui/layout';
 import { FuncToPipePipe } from '../../../utils/func-to-pipe';
-import { AsyncPipe, DatePipe, JsonPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { S3Object } from '@bradenmacdonald/s3-lite-client';
-import { tuiBreadcrumbsOptionsProvider, TuiFiles, tuiFilesAccepted } from '@taiga-ui/kit';
+import { tuiBreadcrumbsOptionsProvider } from '@taiga-ui/kit';
 import { TuiBreadcrumbs } from '@taiga-ui/kit/components/breadcrumbs';
 import { TuiItem } from '@taiga-ui/cdk/directives/item';
 import { TuiButtonLoading } from '@taiga-ui/kit';
@@ -17,11 +17,9 @@ import { S3FileActionsDropdownComponent } from './s3-file-actions-dropdown.compo
 import { FilesChooser } from '../files-chooser/files-chooser';
 import { S3UploadStore } from '../../s3-upload.store';
 import { S3UploadProgressList } from '../s3-upload-progress-list/s3-upload-progress-list';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { customAlphabet } from 'nanoid';
 import { S3ObjectDetailsMiniCard } from '../s3-object-details-mini-card/s3-object-details-mini-card';
-import { ImageCropper } from '../image-cropper/image-cropper';
-import { distinct, map, mergeMap } from 'rxjs';
 
 const generateRandomKey = customAlphabet('qwertyuiopasdfghjklzxcvbnm', 16);
 
@@ -36,7 +34,6 @@ const generateRandomKey = customAlphabet('qwertyuiopasdfghjklzxcvbnm', 16);
     TuiItem,
     TuiButton,
     TuiButtonLoading,
-    TuiFiles,
     FileSizeForHumanPipe,
     S3FileActionsDropdownComponent,
     FilesChooser,
@@ -44,11 +41,6 @@ const generateRandomKey = customAlphabet('qwertyuiopasdfghjklzxcvbnm', 16);
     TuiCheckbox,
     FormsModule,
     S3ObjectDetailsMiniCard,
-    ReactiveFormsModule,
-    ImageCropper,
-    AsyncPipe,
-    JsonPipe,
-    TuiCard,
   ],
   selector: 'app-s3-bucket-browser',
   styleUrl: './s3-bucket-browser.scss',
@@ -63,14 +55,6 @@ export class S3BucketBrowser {
   protected readonly uploadStore = inject(S3UploadStore);
 
   readonly bucket = input<S3Config | null>();
-
-  // DEBUG
-  private readonly imageCropperRef = viewChild<ImageCropper>('imageCropperRef');
-  protected readonly cropperFile = signal<File | null>(null);
-
-  protected onCropperFileChosen(event: Event): void {
-    this.cropperFile.set((event.target as HTMLInputElement).files?.[0] ?? null);
-  }
 
   constructor() {
     this.store.wireBucket(this.bucket);
@@ -144,15 +128,5 @@ export class S3BucketBrowser {
         ? generateRandomKey()
         : undefined,
     });
-  }
-
-  // DEBUG
-  protected readonly resultUrl = signal<string>('');
-  protected async imageCropperFtechResult() {
-    const result = await this.imageCropperRef()?.fetchResult();
-
-    if (result) {
-      this.resultUrl.set(URL.createObjectURL(result));
-    }
   }
 }
