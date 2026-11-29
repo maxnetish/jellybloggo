@@ -20,6 +20,8 @@ import { S3UploadProgressList } from '../s3-upload-progress-list/s3-upload-progr
 import { FormsModule } from '@angular/forms';
 import { customAlphabet } from 'nanoid';
 import { S3ObjectDetailsMiniCard } from '../s3-object-details-mini-card/s3-object-details-mini-card';
+import { S3ImageUploadModal } from '../s3-image-upload/s3-image-upload.modal';
+import { firstValueFrom } from 'rxjs';
 
 const generateRandomKey = customAlphabet('qwertyuiopasdfghjklzxcvbnm', 16);
 
@@ -52,6 +54,7 @@ const generateRandomKey = customAlphabet('qwertyuiopasdfghjklzxcvbnm', 16);
 export class S3BucketBrowser {
   private readonly store = inject(S3BucketBrowserStore);
   private readonly folderCreateModal = inject(S3FolderCreateModal);
+  private readonly imageUploadModal = inject(S3ImageUploadModal);
   protected readonly uploadStore = inject(S3UploadStore);
 
   readonly bucket = input<S3Config | null>();
@@ -85,7 +88,7 @@ export class S3BucketBrowser {
       for (const completed of completedEntries) {
         const newObject: S3Object = {
           type: 'Object',
-          key: `${completed.prefix}${completed.overrideFileName || completed.file.name}`,
+          key: `${completed.prefix}${completed.overrideFileName || completed.name}`,
           size: completed.file.size,
           etag: '',
           lastModified: new Date(),
@@ -113,20 +116,25 @@ export class S3BucketBrowser {
     return `${endpoint}/${bucketName}/${key}`;
   };
 
-  protected handleChooseFileToUpload($event: File) {
+  protected async handleChooseFileToUpload($event: File): Promise<void> {
     const bucket = this.store.bucket();
+    if (!bucket) throw new Error('Missing s3 bucket');
 
-    if (!bucket) {
-      throw new Error('Missing s3 bucket');
+    const prefix = this.store.currentPrefix();
+    const overrideFileName = this.store.useRandomUploadFileName()
+      ? generateRandomKey()
+      : undefined;
+    const originalName = $event.name;
+
+    if ($event.type.startsWith('image/')) {
+      const result = await firstValueFrom(this.imageUploadModal.show({ inputs: { file: $event } }));
+
+      if (result.option === 'cancel') return;
+
+      const fileToUpload = result.option === 'apply' && result.file ? result.file : $event;
+      this.uploadStore.add({ file: fileToUpload, name: originalName, prefix, bucket, overrideFileName });
+    } else {
+      this.uploadStore.add({ file: $event, name: originalName, prefix, bucket, overrideFileName });
     }
-
-    this.uploadStore.add({
-      file: $event,
-      prefix: this.store.currentPrefix(),
-      bucket,
-      overrideFileName: this.store.useRandomUploadFileName()
-        ? generateRandomKey()
-        : undefined,
-    });
   }
 }

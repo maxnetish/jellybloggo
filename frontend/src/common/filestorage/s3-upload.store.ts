@@ -13,7 +13,8 @@ export const S3UploadStore = signalStore(
     queue: [] as {
       id: string;
       bucket: S3Config;
-      file: File;
+      file: File | Blob;
+      name: string;
       prefix: string;
       overrideFileName?: string;
       progress: ReturnType<S3UploadService['upload']> | null;
@@ -42,7 +43,8 @@ export const S3UploadStore = signalStore(
        */
       add: rxMethod<{
         bucket: S3Config;
-        file: File;
+        file: File | Blob;
+        name: string;
         prefix: string;
         overrideFileName?: string;
       }>(
@@ -79,6 +81,7 @@ export const S3UploadStore = signalStore(
             const progress = uploadService.upload({
               bucket: emit.bucket,
               file: emit.file,
+              name: emit.name,
               overrideFileName: emit.overrideFileName,
               prefix: emit.prefix,
             });

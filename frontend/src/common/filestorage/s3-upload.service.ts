@@ -29,9 +29,10 @@ export class S3UploadService {
    *
    * @returns Reactive progress/status
    */
-  upload({bucket, file, prefix, overrideFileName, destroyRef}: {
+  upload({bucket, file, name, prefix, overrideFileName, destroyRef}: {
     bucket: S3Config;
-    file: File;
+    file: File | Blob;
+    name: string;
     prefix: string;
     overrideFileName?: string;
     destroyRef?: DestroyRef
@@ -42,7 +43,7 @@ export class S3UploadService {
     const error = signal<unknown>(null);
 
     // 0. Берем данные для запроса из хранилища
-    const stream$ = from(this.createPresignedData({bucket, file, overrideFileName, prefix})).pipe(
+    const stream$ = from(this.createPresignedData({bucket, file, name, overrideFileName, prefix})).pipe(
       tap({
         next: () => {
           status.set('uploading');
@@ -106,14 +107,15 @@ export class S3UploadService {
     };
   }
 
-  private createPresignedData({bucket, file, prefix, overrideFileName}: {
+  private createPresignedData({bucket, file, name, prefix, overrideFileName}: {
     bucket: S3Config,
-    file: File,
+    file: File | Blob,
+    name: string;
     prefix: string;
     overrideFileName?: string;
   }) {
     const s3Client = createS3Client(bucket);
-    const objectName = `${prefix}${overrideFileName || file.name}`;
+    const objectName = `${prefix}${overrideFileName || name}`;
     // Content-Type в fields, а не в conditions — библиотека добавит его в policy
     // до подписи. Это важно: S3 требует все поля формы в policy, иначе отклоняет
     // с "InvalidPolicyDocument: Extra input fields". Поле добавляется в подпись
@@ -123,7 +125,7 @@ export class S3UploadService {
         'Content-Type': file.type,
         // x-amz-meta-originalname кодируется через encodeURIComponent, т.к. btoa() в библиотеке
         // не работает с UTF-8. При чтении через statObject() нужно применить decodeURIComponent().
-        'x-amz-meta-originalname': encodeURIComponent(file.name),
+        'x-amz-meta-originalname': encodeURIComponent(name),
       },
     });
   }

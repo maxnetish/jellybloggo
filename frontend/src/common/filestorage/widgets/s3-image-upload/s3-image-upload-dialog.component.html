@@ -1,0 +1,46 @@
+<header tuiHeader>
+  <h2 tuiTitle>Edit image</h2>
+</header>
+
+@if (cropError()) {
+  <div appearance="error" size="m" tuiNotification>
+    {{ cropError() }}
+  </div>
+}
+
+<app-image-cropper
+  #cropper
+  [source]="context?.data.file ?? null"
+  [imageBoxWidth]="400"
+  [imageBoxHeight]="400"
+/>
+
+<footer>
+  <button
+    appearance="secondary"
+    size="m"
+    tuiButton
+    type="button"
+    (click)="cancel()"
+  >
+    Cancel
+  </button>
+  <button
+    appearance="secondary"
+    size="m"
+    tuiButton
+    type="button"
+    (click)="uploadAsIs()"
+  >
+    Upload as is
+  </button>
+  <button
+    appearance="primary"
+    size="m"
+    tuiButton
+    type="button"
+    (click)="applyAndUpload()"
+  >
+    Apply and upload
+  </button>
+</footer>

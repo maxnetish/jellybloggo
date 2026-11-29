@@ -8,6 +8,7 @@ import { S3BucketBrowser } from './s3-bucket-browser';
 import { S3BucketBrowserStore, buildBreadcrumbs } from './s3-bucket-browser.store';
 import { S3FolderCreateModal } from '../s3-folder-create/s3-folder-create.modal';
 import { S3FileCopyModal } from '../s3-file-copy/s3-file-copy.modal';
+import { S3ImageUploadModal } from '../s3-image-upload/s3-image-upload.modal';
 import { S3FileActionsDropdownComponent } from './s3-file-actions-dropdown.component';
 
 describe('S3DirectoryBrowser', () => {
@@ -16,16 +17,19 @@ describe('S3DirectoryBrowser', () => {
   let store: InstanceType<typeof S3BucketBrowserStore>;
   let folderCreateShow: ReturnType<typeof vi.fn>;
   let fileCopyShow: ReturnType<typeof vi.fn>;
+  let imageUploadShow: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     folderCreateShow = vi.fn(() => of({option: 'cancel'}));
     fileCopyShow = vi.fn(() => of({option: 'cancel'}));
+    imageUploadShow = vi.fn(() => of({option: 'as-is'}));
 
     await TestBed.configureTestingModule({
       imports: [S3BucketBrowser],
       providers: [
         {provide: S3FolderCreateModal, useValue: {show: folderCreateShow}},
         {provide: S3FileCopyModal, useValue: {show: fileCopyShow}},
+        {provide: S3ImageUploadModal, useValue: {show: imageUploadShow}},
       ],
     }).compileComponents();
 

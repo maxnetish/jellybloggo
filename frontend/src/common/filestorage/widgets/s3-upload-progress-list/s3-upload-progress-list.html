@@ -9,7 +9,7 @@
     <tbody>
       @for (item of uploadStore.queue(); track item.id) {
         <tr>
-          <td>{{ item.bucket.config_name }}:{{ item.prefix }}{{ item.overrideFileName || item.file.name }}</td>
+          <td>{{ item.bucket.config_name }}:{{ item.prefix }}{{ item.overrideFileName || item.name }}</td>
           <td>{{ item.file.size | fileSizeForHuman }}</td>
           <td>
             @if (item.progress; as upload) {
