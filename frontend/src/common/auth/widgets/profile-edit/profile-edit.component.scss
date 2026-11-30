@@ -1,3 +1,31 @@
 :host {
   display: block;
 }
+
+.button-in-input {
+  min-inline-size: 0;
+  inline-size: 24px;
+}
+
+.avatar-field {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.avatar-textfield {
+  flex-grow: 1;
+}
+
+.avatar-preview {
+  flex-shrink: 0;
+}
+
+.avatar-preview-image {
+  display: block;
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  border: 2px dashed var(--tui-border-normal);
+  border-radius: var(--tui-radius-m);
+
+}

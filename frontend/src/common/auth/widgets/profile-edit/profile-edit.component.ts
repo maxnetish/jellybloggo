@@ -5,9 +5,9 @@ import { FormField, FormRoot, submit } from '@angular/forms/signals';
 import { TuiCardLarge, TuiForm, TuiHeader } from '@taiga-ui/layout';
 import { TuiPlatform } from '@taiga-ui/cdk';
 import {
-  TuiAppearance,
+  TuiAppearance, TuiButton,
   TuiCalendar,
-  TuiError,
+  TuiError, TuiInput,
   TuiLabel,
   TuiTextfield,
   TuiTitle,
@@ -19,6 +19,9 @@ import {
 } from '@taiga-ui/kit';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
+import {
+  SelectFileFromStoreModal
+} from '../../../filestorage/widgets/select-file-from-store/select-file-from-store.modal';
 
 @Component({
   selector: 'app-profile-edit',
@@ -32,12 +35,14 @@ import { firstValueFrom } from 'rxjs';
     TuiLabel,
     TuiTextfield,
     TuiTextarea,
+    TuiInput,
     TuiCalendar,
     TuiInputDate,
     TuiAvatar,
     TuiAppearance,
     FormField,
     FormRoot,
+    TuiButton,
   ],
   templateUrl: './profile-edit.component.html',
   styleUrl: './profile-edit.component.scss',
@@ -46,6 +51,7 @@ import { firstValueFrom } from 'rxjs';
 export class ProfileEditComponent {
   private readonly authService = inject(AuthService);
   protected readonly form = createProfileForm();
+  private readonly selectFileFromStoreModal = inject(SelectFileFromStoreModal);
 
   protected readonly formStatusIcon = computed(() => {
     const dirty = this.form().dirty();
@@ -114,5 +120,13 @@ export class ProfileEditComponent {
       }
     });
 
+  }
+
+  protected selectAvatarUrlClick() {
+    this.selectFileFromStoreModal.show().subscribe((result) => {
+      if (result.option === 'selected' && result.url) {
+        this.form.avatarUrl().value.set(result.url);
+      }
+    })
   }
 }

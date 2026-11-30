@@ -12,7 +12,7 @@
       </aside>
     </header>
 
-    <tui-error [error]="formStatusErrorMessage()" />
+    <tui-error [error]="formStatusErrorMessage()"/>
 
     <tui-textfield>
       <label tuiLabel>Full name</label>
@@ -22,12 +22,12 @@
         [formField]="form.fullName"
       ></textarea>
     </tui-textfield>
-    <tui-error [formField]="form.fullName" />
+    <tui-error [formField]="form.fullName"/>
 
     <tui-textfield>
       <label tuiLabel>Date of birth</label>
-      <input tuiInputDate [formField]="form.birthDate" />
-      <tui-calendar *tuiDropdown />
+      <input tuiInputDate [formField]="form.birthDate"/>
+      <tui-calendar *tuiDropdown/>
     </tui-textfield>
 
     <tui-textfield>
@@ -38,7 +38,7 @@
         [formField]="form.location"
       ></textarea>
     </tui-textfield>
-    <tui-error [formField]="form.location" />
+    <tui-error [formField]="form.location"/>
 
     <tui-textfield>
       <label tuiLabel>About me</label>
@@ -48,6 +48,36 @@
         [formField]="form.about"
       ></textarea>
     </tui-textfield>
-    <tui-error [formField]="form.about" />
+    <tui-error [formField]="form.about"/>
+
+    <div class="avatar-field">
+      <div class="avatar-textfield">
+        <tui-textfield>
+          <label tuiLabel>Avatar url</label>
+          <textarea
+            placeholder="Avatar. Url of image"
+            tuiTextarea
+            [formField]="form.avatarUrl"
+          ></textarea>
+          <button
+            appearance="action-grayscale"
+            iconStart="@tui.file-image"
+            tuiIconButton
+            type="button"
+            size="l"
+            class="button-in-input"
+            (click)="selectAvatarUrlClick()"
+          >
+            Select from file store
+          </button>
+        </tui-textfield>
+        <tui-error [formField]="form.avatarUrl"/>
+      </div>
+      @if (form.avatarUrl().value()) {
+        <div class="avatar-preview">
+          <img class="avatar-preview-image" [src]="form.avatarUrl().value()"/>
+        </div>
+      }
+    </div>
   </form>
 </div>
