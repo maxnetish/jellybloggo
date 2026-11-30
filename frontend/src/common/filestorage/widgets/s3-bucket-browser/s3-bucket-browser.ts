@@ -21,7 +21,7 @@ import { FormsModule } from '@angular/forms';
 import { customAlphabet } from 'nanoid';
 import { S3ObjectDetailsMiniCard } from '../s3-object-details-mini-card/s3-object-details-mini-card';
 import { S3ImageUploadModal } from '../s3-image-upload/s3-image-upload.modal';
-import { firstValueFrom } from 'rxjs';
+import { concatMap, EMPTY, filter, map, Observable, of, Subject } from 'rxjs';
 
 const generateRandomKey = customAlphabet('qwertyuiopasdfghjklzxcvbnm', 16);
 
@@ -59,8 +59,53 @@ export class S3BucketBrowser {
 
   readonly bucket = input<S3Config | null>();
 
+  /**
+   * Входящий поток выбранных файлов. Просто эмитит файл в очередь — без показа модалки.
+   */
+  private readonly fileArrive = new Subject<File>();
+
+  /**
+   * Очередь загрузки: каждый файл обрабатывается по одному (concatMap).
+   * Для изображений показываем cropper-модалку и ждём её результата,
+   * для остальных файлов эмитим сразу. Итог — параметры для uploadStore.add.
+   */
+  private readonly fileQueue: Observable<{
+    bucket: S3Config;
+    file: File | Blob;
+    name: string;
+    prefix: string;
+    overrideFileName?: string;
+  }> = this.fileArrive.pipe(
+    concatMap(file => {
+      const bucket = this.store.bucket();
+      if (!bucket) return EMPTY;
+
+      const uploadFile$ = file.type.startsWith('image/')
+        ? this.imageUploadModal.show({ inputs: { file } }).pipe(
+            filter(result => result.option !== 'cancel'),
+            map(result =>
+              result.option === 'apply' && result.file ? result.file : file,
+            ),
+          )
+        : of(file);
+
+      return uploadFile$.pipe(
+        map(uploadFile => ({
+          bucket,
+          file: uploadFile,
+          name: file.name,
+          prefix: this.store.currentPrefix(),
+          overrideFileName: this.store.useRandomUploadFileName()
+            ? generateRandomKey()
+            : undefined,
+        })),
+      );
+    }),
+  );
+
   constructor() {
     this.store.wireBucket(this.bucket);
+    this.uploadStore.add(this.fileQueue);
 
     // Когда загрузка успешно завершается — вставить файл в таблицу и убрать из очереди
     effect(() => {
@@ -116,25 +161,7 @@ export class S3BucketBrowser {
     return `${endpoint}/${bucketName}/${key}`;
   };
 
-  protected async handleChooseFileToUpload($event: File): Promise<void> {
-    const bucket = this.store.bucket();
-    if (!bucket) throw new Error('Missing s3 bucket');
-
-    const prefix = this.store.currentPrefix();
-    const overrideFileName = this.store.useRandomUploadFileName()
-      ? generateRandomKey()
-      : undefined;
-    const originalName = $event.name;
-
-    if ($event.type.startsWith('image/')) {
-      const result = await firstValueFrom(this.imageUploadModal.show({ inputs: { file: $event } }));
-
-      if (result.option === 'cancel') return;
-
-      const fileToUpload = result.option === 'apply' && result.file ? result.file : $event;
-      this.uploadStore.add({ file: fileToUpload, name: originalName, prefix, bucket, overrideFileName });
-    } else {
-      this.uploadStore.add({ file: $event, name: originalName, prefix, bucket, overrideFileName });
-    }
+  protected handleChooseFileToUpload($event: File): void {
+    this.fileArrive.next($event);
   }
 }
