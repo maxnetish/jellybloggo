@@ -1,0 +1,148 @@
+<header tuiHeader>
+  <h2 tuiTitle>Select file</h2>
+</header>
+
+<div class="bucket-area">
+  <button
+    tuiButton
+    tuiChevron
+    type="button"
+    size="s"
+    appearance="flat"
+    [attr.aria-expanded]="fileManager.bucketMenuOpen()"
+    [tuiDropdown]="bucketMenuContent"
+    [tuiDropdownManual]="fileManager.bucketMenuOpen()"
+    [tuiObscuredEnabled]="fileManager.bucketMenuOpen()"
+    (click)="fileManager.bucketMenuToggle()"
+    (tuiActiveZoneChange)="!$event ? fileManager.bucketMenuToggle(false) : undefined"
+    (tuiObscured)="$event ? fileManager.bucketMenuToggle(false) : undefined"
+  >
+    {{ fileManager.chooseBucketLabel() }}
+    <ng-template #bucketMenuContent>
+      <tui-data-list>
+        @for (bucketConfig of fileManager.s3Configs(); track bucketConfig.id) {
+          <button tuiOption type="button" (click)="fileManager.chooseBucket(bucketConfig)">
+            <span tuiTitle>
+              {{ bucketConfig.config_name }}
+              <span tuiSubtitle>{{ bucketConfig.s3_endpoint }} {{ bucketConfig.s3_bucket }}</span>
+            </span>
+          </button>
+        }
+      </tui-data-list>
+    </ng-template>
+  </button>
+</div>
+
+<div class="path-row">
+  <tui-breadcrumbs class="path-breadcrumbs">
+    @for (crumb of browser.breadcrumbs(); track crumb.prefix) {
+      @if ($last) {
+        <span *tuiItem class="path-current" aria-current="page">{{ crumb.label }}</span>
+      } @else {
+        <button *tuiItem tuiLink type="button" (click)="browser.choosePrefix(crumb.prefix)">
+          {{ crumb.label }}
+        </button>
+      }
+    }
+  </tui-breadcrumbs>
+</div>
+
+<tui-scrollbar class="file-list">
+  <table class="file-table">
+    <tbody>
+      @if (browser.currentPrefix()) {
+        <tr class="pointer hover-highlight" (click)="browser.chooseParentPrefix()">
+          <td>
+            <div class="row-content">
+              <tui-icon class="icon icon-up" icon="@tui.folder-open"/>
+              <div class="attrs">
+                <span>..</span>
+              </div>
+            </div>
+          </td>
+        </tr>
+      }
+
+      @for (dir of browser.directories(); track dir.prefix) {
+        <tr class="directory-row pointer hover-highlight" (click)="browser.choosePrefix(dir.prefix)">
+          <td>
+            <div class="row-content">
+              <tui-icon class="icon icon-folder" icon="@tui.folder-closed"/>
+              <div class="attrs">
+                <span>{{ lastSegmentOf(dir.prefix) }}</span>
+              </div>
+            </div>
+          </td>
+        </tr>
+      }
+
+      @for (file of browser.files(); track file.key) {
+        <tr
+          class="file-row pointer hover-highlight"
+          [class.selected]="selectedFile()?.key === file.key"
+          (click)="select(file)"
+        >
+          <td>
+            <div class="row-content">
+              <tui-icon class="icon icon-file" icon="@tui.file"/>
+              <div class="attrs">
+                <a
+                  tuiLink
+                  [href]="getFileUrl(file)"
+                  [title]="file.key"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ lastSegmentOf(file.key) }}
+                  <tui-icon [style.font-size.rem]="1" icon="@tui.external-link"/>
+                </a>
+                <span>{{ file.size | fileSizeForHuman }}</span>
+                @if (contentType(file); as type) {
+                  <span>{{ type }}</span>
+                }
+              </div>
+              @if (isImage(file)) {
+                <div class="thumb">
+                  <img
+                    class="image-preview"
+                    loading="lazy"
+                    [src]="getFileUrl(file)"
+                    [alt]="file.key"
+                  />
+                </div>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+
+      @if (!browser.directories().length && !browser.files().length) {
+        <tr>
+          <td class="empty">No files</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</tui-scrollbar>
+
+<footer>
+  <button
+    appearance="secondary"
+    size="m"
+    tuiButton
+    type="button"
+    (click)="cancel()"
+  >
+    Cancel
+  </button>
+  <button
+    appearance="primary"
+    size="m"
+    tuiButton
+    type="button"
+    [disabled]="!selectedFile()"
+    (click)="apply()"
+  >
+    Select
+  </button>
+</footer>
