@@ -89,7 +89,7 @@ describe('profile-edit form', () => {
       });
     });
 
-    it('omits empty birth date and avatar url', () => {
+    it('omits all empty fields so the server clears them', () => {
       applyDtoToForm({ profileForm, dto: minimalUser });
 
       const dto = applyFormValueToDto({
@@ -97,8 +97,19 @@ describe('profile-edit form', () => {
         profileUpdateDto: {},
       });
 
-      expect(dto.birth_date).toBeUndefined();
-      expect(dto.avatar_url).toBeUndefined();
+      expect(JSON.parse(JSON.stringify(dto))).toEqual({});
+    });
+
+    it('sends only fields that have a value', () => {
+      applyDtoToForm({ profileForm, dto: minimalUser });
+      profileForm.fullName().value.set('Alice');
+
+      const dto = applyFormValueToDto({
+        profileFormValue: profileForm().value(),
+        profileUpdateDto: {},
+      });
+
+      expect(JSON.parse(JSON.stringify(dto))).toEqual({ full_name: 'Alice' });
     });
 
     it('takes all values from the form model', () => {

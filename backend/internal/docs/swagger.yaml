@@ -82,7 +82,7 @@ definitions:
       about:
         description: |-
           Краткая биография ("О себе").
-          Необязательное. Максимум 4096 символов.
+          Необязательное. Не может состоять только из пробелов. Максимум 4096 символов.
         type: string
       avatar_url:
         description: |-
@@ -98,12 +98,12 @@ definitions:
       full_name:
         description: |-
           Полное имя пользователя.
-          Необязательное. Максимум 256 символов.
+          Необязательное. Не может состоять только из пробелов. Максимум 256 символов.
         type: string
       location:
         description: |-
           Местоположение пользователя.
-          Необязательное. Максимум 256 символов.
+          Необязательное. Не может состоять только из пробелов. Максимум 256 символов.
         type: string
     type: object
   auth.UpdateRolesRequest:
@@ -646,12 +646,11 @@ paths:
     patch:
       consumes:
       - application/json
-      description: Updates full_name, birth_date, avatar_url, about for the **current**
-        authenticated user. All fields are optional; omitted fields are left unchanged.
-        The endpoint always targets the authenticated user — target user cannot be
-        specified.
+      description: Replaces the profile of the **current** authenticated user. All
+        fields are optional; omitted or null fields are cleared. The endpoint always
+        targets the authenticated user — target user cannot be specified.
       parameters:
-      - description: Profile fields to update (all optional)
+      - description: Full profile; omitted or null fields are cleared
         in: body
         name: request
         required: true

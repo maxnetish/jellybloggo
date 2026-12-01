@@ -72,28 +72,25 @@ type UpdateRolesRequest struct {
 }
 
 // UpdateProfileRequest — тело PATCH /api/auth/user.
-// Все поля опциональные. Клиент шлёт только те поля, которые хочет изменить.
-// Pointer-типы нужны, чтобы отличить "поле не прислано" (nil) от "прислано значение" (non-nil).
-// Указатель nil означает: "не менять эту колонку". Указатель non-nil — обновить на значение.
-// Явный null в JSON ({"full_name": null}) Go парсит в nil pointer, поэтому
-// он тоже трактуется как "не менять". Это сделано специально, чтобы упростить
-// UI-логику: пустое поле формы просто не включается в DTO.
+// Все поля опциональные, но DTO описывает полный профиль: отсутствующее поле
+// (или явный null) означает "очистить колонку", non-nil — "валидировать и сохранить".
+// Пустое поле формы клиент просто не включает в DTO.
 type UpdateProfileRequest struct {
 	// Полное имя пользователя.
-	// Необязательное. Максимум 256 символов.
-	FullName *string `json:"full_name,omitempty" v8:"omitempty,max=256"`
+	// Необязательное. Не может состоять только из пробелов. Максимум 256 символов.
+	FullName *string `json:"full_name,omitempty" v8:"omitempty,notblank,max=256"`
 	// Дата рождения в формате YYYY-MM-DD.
 	// Необязательное. JSON-парсер Go проверяет формат; некорректные значения дают 400.
 	BirthDate *types.Date `json:"birth_date,omitempty"`
 	// Местоположение пользователя.
-	// Необязательное. Максимум 256 символов.
-	Location *string `json:"location,omitempty" v8:"omitempty,max=256"`
+	// Необязательное. Не может состоять только из пробелов. Максимум 256 символов.
+	Location *string `json:"location,omitempty" v8:"omitempty,notblank,max=256"`
 	// URL аватара.
 	// Необязательное. Должен быть валидным URL. Максимум 500 символов.
 	AvatarURL *string `json:"avatar_url,omitempty" v8:"omitempty,url,max=500"`
 	// Краткая биография ("О себе").
-	// Необязательное. Максимум 4096 символов.
-	About *string `json:"about,omitempty" v8:"omitempty,max=4096"`
+	// Необязательное. Не может состоять только из пробелов. Максимум 4096 символов.
+	About *string `json:"about,omitempty" v8:"omitempty,notblank,max=4096"`
 }
 
 type LoginResponse struct {

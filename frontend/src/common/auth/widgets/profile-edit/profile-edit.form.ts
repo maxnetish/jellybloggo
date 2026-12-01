@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TuiDay } from '@taiga-ui/cdk/date-time';
-import { debounce, FieldTree, form, maxLength, validate } from '@angular/forms/signals';
+import { form, maxLength, validate } from '@angular/forms/signals';
 import { User } from '../../model/user';
 import { ProfileUpdate } from '../../model/profile-update';
 import { notBlankValidator } from '../../../utils/validators/not-blank';
@@ -41,8 +41,6 @@ export function createProfileForm() {
   });
 
   return form(model, (schemaPath) => {
-    debounce(schemaPath, 5000);
-
     maxLength(schemaPath.fullName, 256, { message: 'Maximum 256 characters' });
     validate(schemaPath.fullName, notBlankValidator);
 
@@ -72,7 +70,7 @@ export function applyDtoToForm({ profileForm, dto }: { profileForm: ProfileForm;
   return profileForm;
 }
 
-/** Собрать ProfileUpdate только для dirty-полей. */
+/** Собрать ProfileUpdate: пустые поля опускаются, чтобы сервер их очистил. */
 export function applyFormValueToDto({
   profileFormValue,
   profileUpdateDto,
@@ -82,10 +80,10 @@ export function applyFormValueToDto({
 }): ProfileUpdate {
   return {
     ...profileUpdateDto,
-    full_name: profileFormValue.fullName || '',
+    full_name: profileFormValue.fullName || undefined,
     birth_date: formatDate(profileFormValue.birthDate) || undefined,
-    location: profileFormValue.location || '',
+    location: profileFormValue.location || undefined,
     avatar_url: profileFormValue.avatarUrl || undefined,
-    about: profileFormValue.about || '',
+    about: profileFormValue.about || undefined,
   };
 }

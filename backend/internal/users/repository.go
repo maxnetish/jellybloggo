@@ -31,9 +31,8 @@ type UserRepository interface {
 	SetRoles(ctx context.Context, userID string, roles []string) error
 	// UpdatePassword changes the password hash for a user.
 	UpdatePassword(ctx context.Context, userID string, passwordHash string) error
-	// UpdateProfile обновляет указанные поля профиля пользователя.
-	// Поля с nil в ProfileUpdate пропускаются (не трогают колонку и updated_at).
-	// Если все поля nil — UPDATE не выполняется, метод возвращает nil (no-op).
+	// UpdateProfile перезаписывает профиль пользователя целиком.
+	// Поля с nil в ProfileUpdate сохраняются как NULL.
 	// Если пользователь не найден — возвращает ErrUserNotFound.
 	UpdateProfile(ctx context.Context, userID string, update ProfileUpdate) error
 	// List returns a paginated, filtered, sorted list of users and the total count.
@@ -237,48 +236,13 @@ func (r *userRepository) UpdatePassword(ctx context.Context, userID string, pass
 	return nil
 }
 
-// UpdateProfile частично обновляет профиль пользователя.
-// Собирает SQL динамически: для каждого непустого поля добавляется "col = ?"
-// в SET-выражение. Если ни одно поле не задано — UPDATE не выполняется (no-op).
-// При любом изменении также обновляется колонка updated_at.
+// UpdateProfile перезаписывает профиль пользователя целиком.
+// Отсутствующие в DTO поля (nil) пишутся в БД как NULL и обновляют updated_at.
 func (r *userRepository) UpdateProfile(ctx context.Context, userID string, update ProfileUpdate) error {
-	// Собираем список колонок для обновления. updated_at обновляется только
-	// если реально меняется хотя бы одно поле.
-	setClauses := []string{}
-	args := []interface{}{}
-
-	if update.FullName != nil {
-		setClauses = append(setClauses, "full_name = ?")
-		args = append(args, *update.FullName)
-	}
-	if update.Location != nil {
-		setClauses = append(setClauses, "location = ?")
-		args = append(args, *update.Location)
-	}
-	if update.BirthDate != nil {
-		setClauses = append(setClauses, "birth_date = ?")
-		args = append(args, *update.BirthDate)
-	}
-	if update.AvatarURL != nil {
-		setClauses = append(setClauses, "avatar_url = ?")
-		args = append(args, *update.AvatarURL)
-	}
-	if update.About != nil {
-		setClauses = append(setClauses, "about = ?")
-		args = append(args, *update.About)
-	}
-
-	// PATCH с пустым телом {} — нечего обновлять, ничего не делаем.
-	if len(setClauses) == 0 {
-		return nil
-	}
-
-	// Добавляем updated_at только если есть хотя бы одно реальное изменение.
-	setClauses = append(setClauses, "updated_at = CURRENT_TIMESTAMP")
-	args = append(args, userID)
-
-	query := "UPDATE users SET " + strings.Join(setClauses, ", ") + " WHERE id = ?"
-	result, err := r.db.ExecContext(ctx, query, args...)
+	query := `UPDATE users SET full_name = ?, birth_date = ?, location = ?, avatar_url = ?, about = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+	result, err := r.db.ExecContext(ctx, query,
+		update.FullName, update.BirthDate, update.Location, update.AvatarURL, update.About, userID,
+	)
 	if err != nil {
 		return fmt.Errorf("failed to update profile: %w", err)
 	}

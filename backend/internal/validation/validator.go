@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/go-playground/validator/v10/non-standard/validators"
 )
 
 // validate is a package-level singleton — a single instance of the validator.
@@ -32,6 +33,7 @@ func init() {
 
 	validate.RegisterValidation("passwd", isPasswordValid)
 	validate.RegisterValidation("slug", isSlugValid)
+	validate.RegisterValidation("notblank", validators.NotBlank)
 }
 
 // isPasswordValid checks that a password meets security requirements:
@@ -125,6 +127,8 @@ func humanReadableTag(tag string) string {
 		return "must contain only letters and numbers"
 	case "url":
 		return "must be a valid URL"
+	case "notblank":
+		return "must not be blank"
 	case "uri":
 		return "must be a valid URI"
 	case "slug":

@@ -146,6 +146,33 @@ Cookie: access_token=<http_only_cookie>
 
 ---
 
+### 8. Update Profile
+```http
+PATCH /api/auth/user
+Cookie: access_token=<http_only_cookie>
+Content-Type: application/json
+```
+```json
+{
+  "full_name": "John Doe",
+  "birth_date": "1990-01-02",
+  "location": "Tatooine",
+  "avatar_url": "https://example.com/a.png",
+  "about": "Jedi knight"
+}
+```
+
+All fields are optional, but the DTO describes the **whole** profile: a field that is
+missing or `null` is cleared (stored as `NULL`). Omit empty form fields to clear them.
+Whitespace-only `full_name`, `location` and `about` are rejected with 400.
+
+**Response (200 - updated):**
+```json
+{ "user": { "id": "1", "login": "admin", "roles": [...], "full_name": "John Doe" } }
+```
+
+---
+
 ## SSR (Server-Side Rendering) Notes
 
 ### Proxy Configuration

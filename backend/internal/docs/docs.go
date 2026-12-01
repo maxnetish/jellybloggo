@@ -401,7 +401,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Updates full_name, birth_date, avatar_url, about for the **current** authenticated user. All fields are optional; omitted fields are left unchanged. The endpoint always targets the authenticated user — target user cannot be specified.",
+                "description": "Replaces the profile of the **current** authenticated user. All fields are optional; omitted or null fields are cleared. The endpoint always targets the authenticated user — target user cannot be specified.",
                 "consumes": [
                     "application/json"
                 ],
@@ -414,7 +414,7 @@ const docTemplate = `{
                 "summary": "Update own profile",
                 "parameters": [
                     {
-                        "description": "Profile fields to update (all optional)",
+                        "description": "Full profile; omitted or null fields are cleared",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -1167,7 +1167,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "about": {
-                    "description": "Краткая биография (\"О себе\").\nНеобязательное. Максимум 4096 символов.",
+                    "description": "Краткая биография (\"О себе\").\nНеобязательное. Не может состоять только из пробелов. Максимум 4096 символов.",
                     "type": "string"
                 },
                 "avatar_url": {
@@ -1183,11 +1183,11 @@ const docTemplate = `{
                     ]
                 },
                 "full_name": {
-                    "description": "Полное имя пользователя.\nНеобязательное. Максимум 256 символов.",
+                    "description": "Полное имя пользователя.\nНеобязательное. Не может состоять только из пробелов. Максимум 256 символов.",
                     "type": "string"
                 },
                 "location": {
-                    "description": "Местоположение пользователя.\nНеобязательное. Максимум 256 символов.",
+                    "description": "Местоположение пользователя.\nНеобязательное. Не может состоять только из пробелов. Максимум 256 символов.",
                     "type": "string"
                 }
             }

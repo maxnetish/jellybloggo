@@ -1,5 +1,5 @@
 <div tuiPlatform="web" class="login-page">
-  <form appearance="floating" tuiCardLarge tuiForm="l" [formRoot]="form" class="form">
+  <form appearance="floating" tuiCardLarge tuiForm="l" [formRoot]="form" class="form" (submit)="onSubmit()">
     <header tuiHeader>
       <h2 tuiTitle>Profile</h2>
 
@@ -11,8 +11,6 @@
         ></div>
       </aside>
     </header>
-
-    <tui-error [error]="formStatusErrorMessage()"/>
 
     <tui-textfield>
       <label tuiLabel>Full name</label>
@@ -73,11 +71,17 @@
         </tui-textfield>
         <tui-error [formField]="form.avatarUrl"/>
       </div>
-      @if (form.avatarUrl().value()) {
+      @if (avatarPreviewUrl(); as url) {
         <div class="avatar-preview">
-          <img class="avatar-preview-image" [src]="form.avatarUrl().value()"/>
+          <img class="avatar-preview-image" [src]="url"/>
         </div>
       }
     </div>
+
+    <footer>
+      <button appearance="primary" size="m" tuiButton type="submit" [disabled]="form().submitting()">
+        Save
+      </button>
+    </footer>
   </form>
 </div>

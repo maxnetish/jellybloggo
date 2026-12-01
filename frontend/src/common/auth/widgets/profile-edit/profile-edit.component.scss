@@ -13,7 +13,16 @@
 }
 
 .avatar-textfield {
-  flex-grow: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+
+  // tuiForm задаёт всем tui-error отрицательный margin, компенсируя свой gap.
+  // Здесь зазора нет — ошибка уезжает под textfield.
+  > tui-error {
+    margin-block-start: 0;
+  }
 }
 
 .avatar-preview {

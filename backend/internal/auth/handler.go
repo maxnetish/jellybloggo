@@ -354,8 +354,8 @@ func (h *AuthHandler) UpdateRoles(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// UpdateProfile обновляет профиль залогиненного пользователя (частично).
-// Принимает PATCH /api/auth/user с JSON-телом, в котором только изменяемые поля.
+// UpdateProfile перезаписывает профиль залогиненного пользователя целиком.
+// Принимает PATCH /api/auth/user с полным DTO профиля: отсутствующие или null-поля очищаются.
 //
 // Безопасность: userID берётся ТОЛЬКО из JWT-контекста (заполняется middleware
 // TransparentRefreshMiddleware). DTO не принимает ни login, ни user_id, ни какой-либо
@@ -363,15 +363,15 @@ func (h *AuthHandler) UpdateRoles(w http.ResponseWriter, r *http.Request) {
 // через этот эндпоинт технически невозможно — пользователь всегда редактирует
 // только себя. Поэтому никаких проверок "actor == target" не нужно.
 //
-// Возвращает 200 OK с обновлённым UserResponse (включая все 4 профильных поля
+// Возвращает 200 OK с обновлённым UserResponse (включая все 5 профильных полей
 // + updated_at), чтобы клиент мог сразу отобразить новые данные без повторного GET.
 // @Summary Update own profile
-// @Description Updates full_name, birth_date, avatar_url, about for the **current** authenticated user. All fields are optional; omitted fields are left unchanged. The endpoint always targets the authenticated user — target user cannot be specified.
+// @Description Replaces the profile of the **current** authenticated user. All fields are optional; omitted or null fields are cleared. The endpoint always targets the authenticated user — target user cannot be specified.
 // @Tags auth
 // @Security BearerAuth
 // @Accept json
 // @Produce json
-// @Param request body UpdateProfileRequest true "Profile fields to update (all optional)"
+// @Param request body UpdateProfileRequest true "Full profile; omitted or null fields are cleared"
 // @Success 200 {object} UserResponse "Updated user"
 // @Failure 400 {object} ErrorResponse "Validation failed or user not found"
 // @Failure 401 {object} ErrorResponse "Not authenticated"
@@ -399,9 +399,10 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 3. Конвертируем DTO в ProfileUpdate — структуру слоя репозитория.
-	//    Поля 1:1 копируются (указатели остаются nil для пропущенных полей).
+	//    Пропущенные поля остаются nil и будут очищены. Пустая дата ("") тоже
+	//    трактуется как очищение, а не как нулевая дата в БД.
 	var birthDate *time.Time
-	if req.BirthDate != nil {
+	if req.BirthDate != nil && !req.BirthDate.IsZero() {
 		birthDate = req.BirthDate.TimePtr()
 	}
 	update := users.ProfileUpdate{
