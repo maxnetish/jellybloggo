@@ -108,6 +108,7 @@ describe('PostEditComponent', () => {
     });
     expect('thumbnailUrl' in request).toBe(false);
     expect('annotation' in request).toBe(false);
+    expect(component['form'].createdAt().value()).toBe(post.created_at);
   });
 
   it('prefills the form from the post when id is present and keeps tags and attachments on save', async () => {
@@ -118,6 +119,7 @@ describe('PostEditComponent', () => {
     expect(component['form'].slug().value()).toBe('existing-post');
     expect(component['form'].author().value()).toBe('');
     expect(component['form'].status().value()).toBe('published');
+    expect(component['form'].createdAt().value()).toBe(post.created_at);
 
     await component['onSubmit']();
 
@@ -131,6 +133,33 @@ describe('PostEditComponent', () => {
         tags: ['news'],
         attachments: [attachment],
       },
+    });
+  });
+
+  it('maps the post status to the badge appearance', async () => {
+    await setup({ id: post.id });
+
+    expect(component['statusAppearance']()).toBe('primary');
+    component['form'].status().value.set('draft');
+    expect(component['statusAppearance']()).toBe('info');
+  });
+
+  it('maps the post visibility to the badge appearance and icon', async () => {
+    await setup({ id: post.id });
+
+    expect(component['visibilityBadge']()).toEqual({
+      badgeAppearance: 'primary',
+      iconStart: '@tui.globe',
+    });
+    component['form'].visibility().value.set('registered');
+    expect(component['visibilityBadge']()).toEqual({
+      badgeAppearance: 'positive',
+      iconStart: '@tui.user-group',
+    });
+    component['form'].visibility().value.set('private');
+    expect(component['visibilityBadge']()).toEqual({
+      badgeAppearance: 'neutral',
+      iconStart: '@tui.lock-keyhole',
     });
   });
 

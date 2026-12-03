@@ -22,6 +22,7 @@ export interface PostFormModel {
   attachments: Attachment[];
   status: PostStatus;
   visibility: PostVisibility;
+  createdAt: string | null;
 }
 
 export type PostForm = ReturnType<typeof createPostForm>;
@@ -68,6 +69,7 @@ export function createPostForm({ defaultAuthor = '' }: { defaultAuthor?: string 
     attachments: [],
     status: 'draft',
     visibility: 'private',
+    createdAt: null,
   });
 
   return form(model, (path) => {
@@ -119,6 +121,7 @@ export function applyDtoToForm({
     attachments: dto.attachments.map((attachment) => ({ ...attachment })),
     status: dto.status,
     visibility: dto.visibility,
+    createdAt: dto.created_at,
   });
   return postForm;
 }

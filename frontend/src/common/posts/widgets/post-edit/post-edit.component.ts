@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, FormRoot, submit } from '@angular/forms/signals';
@@ -22,6 +23,7 @@ import {
   TuiDataListWrapper,
   TuiInputChip,
   TuiSelect,
+  TuiStatus,
   TuiTextarea,
 } from '@taiga-ui/kit';
 import { TuiCardLarge, TuiForm, TuiHeader } from '@taiga-ui/layout';
@@ -30,12 +32,14 @@ import { AuthService } from '../../../auth/auth.service';
 import { User } from '../../../auth/model/user';
 import { SelectFileFromStoreModal } from '../../../filestorage/widgets/select-file-from-store/select-file-from-store.modal';
 import { POST_CONTENT_TYPES } from '../../model/post-content-type';
+import { postStatusMap, postVisibilityMap } from '../../model/post-response';
 import { PostsService } from '../../posts.service';
 import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit.form';
 
 @Component({
   selector: 'app-post-edit',
   imports: [
+    DatePipe,
     TuiCardLarge,
     TuiForm,
     TuiPlatform,
@@ -53,6 +57,7 @@ import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit
     TuiDropdown,
     TuiAvatar,
     TuiBadge,
+    TuiStatus,
     TuiAppearance,
     TuiLoader,
     FormField,
@@ -82,6 +87,14 @@ export class PostEditComponent {
 
   protected readonly formStatusAppearance = computed(() =>
     this.isNew() || this.loadFailed() || this.form().dirty() ? 'warning' : 'info',
+  );
+
+  protected readonly statusAppearance = computed(
+    () => postStatusMap[this.form.status().value()].badgeAppearance,
+  );
+
+  protected readonly visibilityBadge = computed(
+    () => postVisibilityMap[this.form.visibility().value()],
   );
 
   constructor() {
@@ -118,7 +131,8 @@ export class PostEditComponent {
       const request = applyFormValueToDto({ formValue: this.form().value() });
 
       try {
-        await firstValueFrom(this.postsService.upsert({ request }));
+        const savedPost = await firstValueFrom(this.postsService.upsert({ request }));
+        this.form.createdAt().value.set(savedPost.created_at);
         this.isNew.set(false);
         this.form().reset();
       } catch (error: unknown) {

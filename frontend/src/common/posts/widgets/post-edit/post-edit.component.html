@@ -17,8 +17,18 @@
     }
 
     <div class="post-meta">
-      <span tuiBadge appearance="secondary">{{ form.status().value() }}</span>
-      <span tuiBadge appearance="secondary">{{ form.visibility().value() }}</span>
+      <span [appearance]="statusAppearance()" tuiBadge tuiStatus>{{ form.status().value() }}</span>
+      <span
+        [appearance]="visibilityBadge().badgeAppearance"
+        [iconStart]="visibilityBadge().iconStart"
+        tuiBadge
+      >
+        {{ form.visibility().value() }}
+      </span>
+
+      @if (form.createdAt().value(); as createdAt) {
+        <span tuiBadge appearance="neutral">{{ createdAt | date: 'dd.MM.yyyy, HH:mm' }}</span>
+      }
     </div>
 
     <tui-textfield>

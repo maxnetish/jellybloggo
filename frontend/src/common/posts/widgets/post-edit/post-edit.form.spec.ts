@@ -70,6 +70,7 @@ describe('post-edit form', () => {
         attachments: [attachment],
         status: 'published',
         visibility: 'public',
+        createdAt: '2024-01-01T00:00:00Z',
       });
     });
 

@@ -4,8 +4,24 @@ import { PostContentType } from './post-content-type';
 /** Статус публикации: @see backend/internal/posts/model.go:PostResponse.Status */
 export type PostStatus = 'draft' | 'published';
 
+/** Внешний вид бейджа статуса в форме редактирования. */
+export const postStatusMap: Record<PostStatus, { badgeAppearance: string }> = {
+  draft: { badgeAppearance: 'info' },
+  published: { badgeAppearance: 'primary' },
+};
+
 /** Видимость публикации: @see backend/internal/posts/model.go:PostResponse.Visibility */
 export type PostVisibility = 'public' | 'registered' | 'private';
+
+/** Внешний вид и иконка бейджа видимости в форме редактирования. */
+export const postVisibilityMap: Record<
+  PostVisibility,
+  { badgeAppearance: string; iconStart: string }
+> = {
+  public: { badgeAppearance: 'primary', iconStart: '@tui.globe' },
+  registered: { badgeAppearance: 'positive', iconStart: '@tui.user-group' },
+  private: { badgeAppearance: 'neutral', iconStart: '@tui.lock-keyhole' },
+};
 
 /**
  * Полная публикация из GET /api/posts/{id}.
