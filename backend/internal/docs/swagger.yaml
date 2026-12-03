@@ -149,43 +149,82 @@ definitions:
   posts.Attachment:
     properties:
       contentType:
+        description: ContentType — необязательный MIME-тип файла (например, image/png),
+          не более 100 символов.
         type: string
       description:
+        description: Description — необязательное описание/подпись, не более 1000
+          символов.
         type: string
       id:
+        description: 'ID — идентификатор вложения: 8–10 alphanumeric символов (например,
+          ID файла в хранилище).'
         type: string
       label:
+        description: Label — отображаемое название вложения, обязательное, не более
+          200 символов.
         type: string
       size:
+        description: Size — необязательный размер файла в байтах, положительное число.
         type: integer
       url:
+        description: URL — публичная ссылка на файл; обязательна, валидный URL, не
+          более 500 символов.
         type: string
     type: object
   posts.CreatePostRequest:
     properties:
       annotation:
+        description: |-
+          Annotation — краткое описание (анотация), не более 1000 символов.
+          Необязательно; участвует в поиске и отображается в списке публикаций.
         type: string
       attachments:
+        description: Attachments — список вложений. Необязателен; при обновлении полностью
+          заменяет предыдущий список.
         items:
           $ref: '#/definitions/posts.Attachment'
         type: array
       author:
+        description: |-
+          Author — подпись автора (отображаемое имя, не ID пользователя), не более 100 символов.
+          Необязательна: отсутствие или null означает, что подпись не задана.
         type: string
       content:
+        description: |-
+          Content — тело публикации, обязательное, не более 100000 символов.
+          Интерпретируется согласно ContentType.
         type: string
       contentType:
+        description: |-
+          ContentType — формат тела: html или md. Обязателен.
+          При создании без значения используется md. Ключ в запросе — contentType, в ответе — content_type.
         type: string
       id:
+        description: |-
+          ID — клиентский идентификатор публикации: 8–10 alphanumeric символов.
+          Обязателен. Если запись с таким ID уже есть, она обновляется, иначе создаётся новая.
         type: string
       slug:
+        description: |-
+          Slug — URL-идентификатор публикации: строчные латинские буквы и цифры,
+          дефисы только между словами (например, my-post-1). Не более 255 символов.
+          Глобально уникален; конфликт возвращает 409 SLUG_EXISTS.
         type: string
       tags:
+        description: |-
+          Tags — имена тегов, каждое не более 50 символов. Необязательны.
+          Отсутствующий или пустой список полностью очищает связи публикации с тегами.
         items:
           type: string
         type: array
       thumbnailUrl:
+        description: |-
+          ThumbnailURL — URL обложки публикации, валидный URL, не более 500 символов.
+          Необязателен. Ключ в запросе — thumbnailUrl, в ответе — thumbnail_url.
         type: string
       title:
+        description: Title — заголовок публикации, обязательный, не более 500 символов.
         type: string
     type: object
   posts.PostListResponse:
@@ -200,63 +239,97 @@ definitions:
   posts.PostResponse:
     properties:
       annotation:
+        description: Annotation — краткое описание или null.
         type: string
       attachments:
+        description: Attachments — список вложений; пустой массив, если вложений нет.
         items:
           $ref: '#/definitions/posts.Attachment'
         type: array
       author:
+        description: Author — подпись автора (отображаемое имя) или null, если не
+          задана.
         type: string
       content:
+        description: Content — тело публикации в формате ContentType.
         type: string
       content_type:
+        description: 'ContentType — формат тела: html или md. Ключ ответа — content_type
+          (в запросе — contentType).'
         type: string
       created_at:
+        description: CreatedAt — время создания в формате RFC3339, выставляется сервером.
         type: string
       id:
+        description: ID — идентификатор публикации, совпадает с ID из запроса на создание/обновление.
         type: string
       owner_id:
+        description: OwnerID — ID пользователя-владельца; выставляется сервером из
+          JWT, через API не редактируется.
         type: string
       slug:
+        description: Slug — URL-идентификатор публикации, глобально уникален.
         type: string
       status:
+        description: |-
+          Status — статус публикации: draft или published.
+          При создании сервер выставляет draft, при обновлении сохраняет текущее значение.
         type: string
       tags:
+        description: Tags — имена тегов; пустой массив, если теги не заданы.
         items:
           type: string
         type: array
       thumbnail_url:
+        description: ThumbnailURL — URL обложки или null. Ключ ответа — thumbnail_url
+          (в запросе — thumbnailUrl).
         type: string
       title:
+        description: Title — заголовок публикации.
         type: string
       updated_at:
+        description: UpdatedAt — время последнего обновления в формате RFC3339, выставляется
+          сервером.
         type: string
       visibility:
+        description: |-
+          Visibility — видимость: public, registered или private.
+          При создании сервер выставляет private, при обновлении сохраняет текущее значение.
         type: string
     type: object
   posts.PostSummaryResponse:
     properties:
       annotation:
+        description: Annotation — краткое описание, может отсутствовать.
         type: string
       author:
+        description: Author — подпись автора или null.
         type: string
       created_at:
+        description: CreatedAt — время создания в формате RFC3339.
         type: string
       id:
+        description: ID — идентификатор публикации.
         type: string
       status:
+        description: 'Status — статус: draft или published.'
         type: string
       tags:
+        description: Tags — имена тегов, могут отсутствовать.
         items:
           type: string
         type: array
       thumbnail_url:
+        description: ThumbnailURL — URL обложки, может отсутствовать.
         type: string
       title:
+        description: Title — заголовок публикации.
         type: string
       updated_at:
+        description: UpdatedAt — время последнего обновления в формате RFC3339.
         type: string
       visibility:
+        description: 'Visibility — видимость: public, registered или private.'
         type: string
     type: object
   s3config.CreateS3ConfigRequest:

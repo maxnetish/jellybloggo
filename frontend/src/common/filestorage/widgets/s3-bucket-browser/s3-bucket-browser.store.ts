@@ -6,7 +6,7 @@ import { S3CommonPrefix, S3Object, S3ObjectStatus } from '@bradenmacdonald/s3-li
 import { catchError, distinctUntilChanged, filter, map, mergeMap, pipe, switchMap, tap } from 'rxjs';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { TuiNotificationService } from '@taiga-ui/core';
-import { createS3Client } from '../../s3-client';
+import { S3_CLIENT_FACTORY, S3ClientFactory } from '../../s3-client';
 import { lastSegmentOf } from '../../model/s3-path';
 import { UnwrapSignalType } from '../../../utils/unwrap-signal-type';
 import { UnwrapArrayType } from '../../../utils/unwrap-array-type';
@@ -54,7 +54,7 @@ export const S3BucketBrowserStore = signalStore(
       ),
     };
   }),
-  withMethods((store, notificationService = inject(TuiNotificationService)) => {
+  withMethods((store, notificationService = inject(TuiNotificationService), s3ClientFactory = inject(S3_CLIENT_FACTORY)) => {
     return {
       /**
        * Fetch details of s3 object
@@ -66,7 +66,7 @@ export const S3BucketBrowserStore = signalStore(
             if(!bucket) {
               throw new Error('Missing bucket');
             }
-            const client = createS3Client(bucket);
+            const client = s3ClientFactory(bucket);
             return client.statObject(key);
           }),
           catchError((error, caught) => {
@@ -92,7 +92,7 @@ export const S3BucketBrowserStore = signalStore(
       ),
     };
   }),
-  withMethods((store, notificationService = inject(TuiNotificationService)) => {
+  withMethods((store, notificationService = inject(TuiNotificationService), s3ClientFactory = inject(S3_CLIENT_FACTORY)) => {
     return {
       wireBucket: rxMethod<S3Config | null | undefined>(
         pipe(
@@ -113,6 +113,7 @@ export const S3BucketBrowserStore = signalStore(
             return loadEntries({
               currentPrefix: store.currentPrefix(),
               bucket,
+              s3ClientFactory,
             });
           }),
           // fill in arrived s3 objects
@@ -140,6 +141,7 @@ export const S3BucketBrowserStore = signalStore(
             const entries = await loadEntries({
               currentPrefix: prefix,
               bucket,
+              s3ClientFactory,
             });
 
             return {entries, prefix};
@@ -171,6 +173,7 @@ export const S3BucketBrowserStore = signalStore(
             const entries = await loadEntries({
               currentPrefix: prefix,
               bucket,
+              s3ClientFactory,
             });
 
             return {entries, prefix}
@@ -191,7 +194,7 @@ export const S3BucketBrowserStore = signalStore(
     };
   }),
   // Second withMethods block, so these methods can call methods from the block above.
-  withMethods((store, notificationService = inject(TuiNotificationService)) => {
+  withMethods((store, notificationService = inject(TuiNotificationService), s3ClientFactory = inject(S3_CLIENT_FACTORY)) => {
     return {
       createFolder: async (name: string): Promise<boolean> => {
         const bucket = store.bucket();
@@ -207,7 +210,7 @@ export const S3BucketBrowserStore = signalStore(
         patchState(store, {busy: true});
 
         try {
-          const client = createS3Client(bucket);
+          const client = s3ClientFactory(bucket);
           const newPrefix = store.currentPrefix() + trimmedName + '/';
           await client.putObject(newPrefix, '');
 
@@ -230,7 +233,7 @@ export const S3BucketBrowserStore = signalStore(
         patchState(store, {busy: true});
 
         try {
-          const client = createS3Client(bucket);
+          const client = s3ClientFactory(bucket);
           await client.deleteObject(store.currentPrefix());
 
           store.chooseParentPrefix();
@@ -250,7 +253,7 @@ export const S3BucketBrowserStore = signalStore(
 
         patchState(store, {busy: true});
         try {
-          const client = createS3Client(bucket);
+          const client = s3ClientFactory(bucket);
           await client.deleteObject(fileKey);
           patchState(store, {
             entries: store.entries().filter(
@@ -281,7 +284,7 @@ export const S3BucketBrowserStore = signalStore(
 
         patchState(store, {busy: true});
         try {
-          const client = createS3Client(bucket);
+          const client = s3ClientFactory(bucket);
           const copied = await client.copyObject({sourceKey: file.key}, newKey);
           patchState(store, {
             entries: [
@@ -323,8 +326,16 @@ export const S3BucketBrowserStore = signalStore(
   }),
 );
 
-function loadEntries({bucket, currentPrefix}: { bucket: S3Config, currentPrefix?: string }) {
-  const client = createS3Client(bucket);
+function loadEntries({
+  bucket,
+  currentPrefix,
+  s3ClientFactory,
+}: {
+  bucket: S3Config;
+  currentPrefix?: string;
+  s3ClientFactory: S3ClientFactory;
+}) {
+  const client = s3ClientFactory(bucket);
   return (
     async () => {
       const entries: (S3CommonPrefix | S3Object)[] = [];

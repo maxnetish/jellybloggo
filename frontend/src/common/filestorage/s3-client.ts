@@ -1,5 +1,17 @@
+import { InjectionToken } from '@angular/core';
 import { S3Client } from '@bradenmacdonald/s3-lite-client';
 import { S3Config } from './model/s3-config';
+
+export type S3ClientFactory = (bucket: S3Config) => S3Client;
+
+/**
+ * Фабрика S3-клиента. Инжектится вместо прямого вызова createS3Client,
+ * чтобы тесты могли подменить клиент через DI, не мокнув весь npm-модуль.
+ */
+export const S3_CLIENT_FACTORY = new InjectionToken<S3ClientFactory>('S3_CLIENT_FACTORY', {
+  providedIn: 'root',
+  factory: () => createS3Client,
+});
 
 /**
  * Creates an S3 client for a user-configured bucket.

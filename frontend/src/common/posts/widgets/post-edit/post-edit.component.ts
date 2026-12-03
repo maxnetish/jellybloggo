@@ -1,0 +1,151 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormField, FormRoot, submit } from '@angular/forms/signals';
+import { ActivatedRoute } from '@angular/router';
+import { TuiPlatform } from '@taiga-ui/cdk';
+import {
+  TuiAppearance,
+  TuiButton,
+  TuiDropdown,
+  TuiError,
+  TuiInput,
+  TuiLabel,
+  TuiLoader,
+  TuiNotificationService,
+  TuiTextfield,
+  TuiTitle,
+} from '@taiga-ui/core';
+import {
+  TuiAvatar,
+  TuiBadge,
+  TuiChevron,
+  TuiDataListWrapper,
+  TuiInputChip,
+  TuiSelect,
+  TuiTextarea,
+} from '@taiga-ui/kit';
+import { TuiCardLarge, TuiForm, TuiHeader } from '@taiga-ui/layout';
+import { firstValueFrom, take } from 'rxjs';
+import { AuthService } from '../../../auth/auth.service';
+import { User } from '../../../auth/model/user';
+import { SelectFileFromStoreModal } from '../../../filestorage/widgets/select-file-from-store/select-file-from-store.modal';
+import { POST_CONTENT_TYPES } from '../../model/post-content-type';
+import { PostsService } from '../../posts.service';
+import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit.form';
+
+@Component({
+  selector: 'app-post-edit',
+  imports: [
+    TuiCardLarge,
+    TuiForm,
+    TuiPlatform,
+    TuiHeader,
+    TuiTitle,
+    TuiError,
+    TuiLabel,
+    TuiTextfield,
+    TuiInput,
+    TuiTextarea,
+    TuiInputChip,
+    TuiSelect,
+    TuiChevron,
+    TuiDataListWrapper,
+    TuiDropdown,
+    TuiAvatar,
+    TuiBadge,
+    TuiAppearance,
+    TuiLoader,
+    FormField,
+    FormRoot,
+    TuiButton,
+  ],
+  templateUrl: './post-edit.component.html',
+  styleUrl: './post-edit.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PostEditComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly authService = inject(AuthService);
+  private readonly postsService = inject(PostsService);
+  private readonly notificationService = inject(TuiNotificationService);
+  private readonly selectFileFromStoreModal = inject(SelectFileFromStoreModal);
+
+  protected readonly form = createPostForm();
+  protected readonly contentTypes = POST_CONTENT_TYPES;
+  protected readonly isNew = signal(false);
+  protected readonly loading = signal(false);
+  protected readonly loadFailed = signal(false);
+
+  protected readonly formStatusIcon = computed(() =>
+    this.isNew() || this.loadFailed() || this.form().dirty() ? '@tui.pen-line' : '@tui.cloud-check',
+  );
+
+  protected readonly formStatusAppearance = computed(() =>
+    this.isNew() || this.loadFailed() || this.form().dirty() ? 'warning' : 'info',
+  );
+
+  constructor() {
+    const id = this.route.snapshot.queryParamMap.get('id');
+
+    if (id) {
+      this.loading.set(true);
+      this.postsService
+        .getById({ id })
+        .pipe(takeUntilDestroyed())
+        .subscribe({
+          next: (dto) => {
+            applyDtoToForm({ form: this.form, dto });
+            this.loading.set(false);
+          },
+          error: (error: unknown) => {
+            this.loadFailed.set(true);
+            this.showError(error, 'Post error');
+            this.loading.set(false);
+          },
+        });
+    } else {
+      this.isNew.set(true);
+      this.authService.currentUser$
+        .pipe(take(1), takeUntilDestroyed())
+        .subscribe((user) => {
+          this.form.author().value.set(defaultAuthor(user));
+        });
+    }
+  }
+
+  protected async onSubmit(): Promise<void> {
+    await submit(this.form, async () => {
+      const request = applyFormValueToDto({ formValue: this.form().value() });
+
+      try {
+        await firstValueFrom(this.postsService.upsert({ request }));
+        this.isNew.set(false);
+        this.form().reset();
+      } catch (error: unknown) {
+        this.showError(error, 'Post error');
+      }
+    });
+  }
+
+  protected selectThumbnailClick(): void {
+    this.selectFileFromStoreModal.show().subscribe((result) => {
+      if (result.option === 'selected' && result.url) {
+        this.form.thumbnailUrl().value.set(result.url);
+      }
+    });
+  }
+
+  private showError(error: unknown, label: string): void {
+    const err = error as { error?: { error?: string; code?: string }; message?: string };
+    const message =
+      err?.error?.code === 'SLUG_EXISTS'
+        ? 'This slug is already used by another post'
+        : (err?.error?.error ?? err?.error?.code ?? err?.message ?? 'Failed to save post');
+
+    this.notificationService.open(message, { appearance: 'negative', label }).subscribe();
+  }
+}
+
+function defaultAuthor(user: User | null): string {
+  return user?.full_name?.trim() || user?.login || '';
+}

@@ -4,6 +4,7 @@ import { unprotected } from '@ngrx/signals/testing';
 import { TuiNotificationService } from '@taiga-ui/core';
 import { S3BucketBrowserStore } from './s3-bucket-browser.store';
 import { S3Config } from '../../model/s3-config';
+import { S3_CLIENT_FACTORY } from '../../s3-client';
 import type { S3CommonPrefix, S3Object } from '@bradenmacdonald/s3-lite-client';
 
 type Store = InstanceType<typeof S3BucketBrowserStore>;
@@ -14,15 +15,14 @@ const mockDeleteObject = vi.fn();
 const mockCopyObject = vi.fn();
 const mockListObjectsGrouped = vi.fn().mockImplementation(async function* () {});
 
-// Mock the S3Client class at the npm-module level (Angular allows vi.mock for non-relative imports).
-vi.mock('@bradenmacdonald/s3-lite-client', () => ({
-  S3Client: class {
-    putObject = mockPutObject;
-    deleteObject = mockDeleteObject;
-    copyObject = mockCopyObject;
-    listObjectsGrouped = mockListObjectsGrouped as unknown as () => AsyncGenerator<S3CommonPrefix | S3Object, string | undefined>;
-  },
-}));
+// Подменяем клиент через DI, не трогая модуль s3-lite-client:
+// модульные vi.mock в общем worker'е конфликтуют с другими spec-файлами.
+const mockS3Client = {
+  putObject: mockPutObject,
+  deleteObject: mockDeleteObject,
+  copyObject: mockCopyObject,
+  listObjectsGrouped: mockListObjectsGrouped,
+};
 
 const mockBucket: S3Config = {
   id: 'cfg-1',
@@ -47,6 +47,7 @@ describe('S3BucketBrowserStore', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: TuiNotificationService, useValue: { open: notificationOpen } },
+        { provide: S3_CLIENT_FACTORY, useValue: () => mockS3Client },
       ],
     });
 

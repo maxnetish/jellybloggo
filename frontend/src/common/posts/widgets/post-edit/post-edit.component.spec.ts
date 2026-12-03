@@ -1,0 +1,161 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { TuiNotificationService } from '@taiga-ui/core';
+import { of, throwError } from 'rxjs';
+import { AuthService } from '../../../auth/auth.service';
+import { Role } from '../../../auth/model/user-role';
+import { User } from '../../../auth/model/user';
+import { SelectFileFromStoreModal } from '../../../filestorage/widgets/select-file-from-store/select-file-from-store.modal';
+import { PostResponse } from '../../model/post-response';
+import { PostsService } from '../../posts.service';
+import { PostEditComponent } from './post-edit.component';
+import { Attachment } from '../../model/attachment';
+
+const user: User = {
+  id: 'user123456',
+  login: 'alice',
+  roles: [Role.author],
+  full_name: 'Alice',
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+};
+
+const attachment: Attachment = {
+  id: 'file12345',
+  url: 'https://example.com/file.png',
+  label: 'File',
+};
+
+const post: PostResponse = {
+  id: 'post123456',
+  owner_id: user.id,
+  author: null,
+  status: 'published',
+  visibility: 'public',
+  thumbnail_url: null,
+  slug: 'existing-post',
+  title: 'Existing post',
+  annotation: null,
+  content: 'Existing body',
+  content_type: 'md',
+  tags: ['news'],
+  attachments: [attachment],
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+};
+
+describe('PostEditComponent', () => {
+  let fixture: ComponentFixture<PostEditComponent>;
+  let component: PostEditComponent;
+  let getById: ReturnType<typeof vi.fn>;
+  let upsert: ReturnType<typeof vi.fn>;
+  let openNotification: ReturnType<typeof vi.fn>;
+
+  async function setup(
+    queryParams: Record<string, string> = {},
+    options: { getByIdResult?: ReturnType<typeof throwError> } = {},
+  ) {
+    getById = vi.fn(() => options.getByIdResult ?? of(post));
+    upsert = vi.fn(() => of(post));
+    openNotification = vi.fn(() => of(undefined));
+
+    await TestBed.configureTestingModule({
+      imports: [PostEditComponent],
+      providers: [
+        { provide: AuthService, useValue: { currentUser$: of(user) } },
+        { provide: PostsService, useValue: { getById, upsert } },
+        { provide: TuiNotificationService, useValue: { open: openNotification } },
+        { provide: SelectFileFromStoreModal, useValue: { show: vi.fn() } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(PostEditComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  }
+
+  it('defaults author to the current user for a new post', async () => {
+    await setup();
+
+    expect(component['isNew']()).toBe(true);
+    expect(component['form'].author().value()).toBe('Alice');
+    expect(getById).not.toHaveBeenCalled();
+  });
+
+  it('saves a new post with a generated id and optional fields omitted', async () => {
+    await setup();
+    component['form'].slug().value.set('new-post');
+    component['form'].title().value.set('New post');
+    component['form'].content().value.set('Body');
+
+    await component['onSubmit']();
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+    const request = upsert.mock.calls[0][0].request;
+    expect(request.id).toMatch(/^[A-Za-z0-9]{10}$/);
+    expect(request).toMatchObject({
+      author: 'Alice',
+      slug: 'new-post',
+      title: 'New post',
+      content: 'Body',
+      contentType: 'md',
+      tags: [],
+      attachments: [],
+    });
+    expect('thumbnailUrl' in request).toBe(false);
+    expect('annotation' in request).toBe(false);
+  });
+
+  it('prefills the form from the post when id is present and keeps tags and attachments on save', async () => {
+    await setup({ id: post.id });
+
+    expect(getById).toHaveBeenCalledWith({ id: post.id });
+    expect(component['isNew']()).toBe(false);
+    expect(component['form'].slug().value()).toBe('existing-post');
+    expect(component['form'].author().value()).toBe('');
+    expect(component['form'].status().value()).toBe('published');
+
+    await component['onSubmit']();
+
+    expect(upsert).toHaveBeenCalledWith({
+      request: {
+        id: post.id,
+        slug: 'existing-post',
+        title: 'Existing post',
+        content: 'Existing body',
+        contentType: 'md',
+        tags: ['news'],
+        attachments: [attachment],
+      },
+    });
+  });
+
+  it('shows a toast and blocks saving when the post cannot be loaded', async () => {
+    await setup({ id: post.id }, { getByIdResult: throwError(() => ({ error: { error: 'Forbidden' } })) });
+
+    expect(openNotification).toHaveBeenCalledWith('Forbidden', {
+      appearance: 'negative',
+      label: 'Post error',
+    });
+    expect(component['loadFailed']()).toBe(true);
+  });
+
+  it('shows a toast when saving fails', async () => {
+    await setup();
+    upsert.mockReturnValue(throwError(() => ({ error: { error: 'boom' } })));
+    component['form'].slug().value.set('new-post');
+    component['form'].title().value.set('New post');
+    component['form'].content().value.set('Body');
+
+    await component['onSubmit']();
+
+    expect(openNotification).toHaveBeenCalledWith('boom', {
+      appearance: 'negative',
+      label: 'Post error',
+    });
+  });
+});

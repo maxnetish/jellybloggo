@@ -7,11 +7,22 @@ import (
 )
 
 type Attachment struct {
-	ID          string  `json:"id"          v8:"required,alphanum,min=8,max=10"`
-	URL         string  `json:"url"         v8:"required,url,max=500"`
-	Label       string  `json:"label"       v8:"required,max=200"`
+	// ID — идентификатор вложения: 8–10 alphanumeric символов (например, ID файла в хранилище).
+	ID string `json:"id" v8:"required,alphanum,min=8,max=10"`
+
+	// URL — публичная ссылка на файл; обязательна, валидный URL, не более 500 символов.
+	URL string `json:"url" v8:"required,url,max=500"`
+
+	// Label — отображаемое название вложения, обязательное, не более 200 символов.
+	Label string `json:"label" v8:"required,max=200"`
+
+	// Description — необязательное описание/подпись, не более 1000 символов.
 	Description *string `json:"description,omitempty" v8:"omitempty,max=1000"`
-	Size        *int64  `json:"size,omitempty"        v8:"omitempty,min=1"`
+
+	// Size — необязательный размер файла в байтах, положительное число.
+	Size *int64 `json:"size,omitempty" v8:"omitempty,min=1"`
+
+	// ContentType — необязательный MIME-тип файла (например, image/png), не более 100 символов.
 	ContentType *string `json:"contentType,omitempty" v8:"omitempty,max=100"`
 }
 
@@ -33,35 +44,99 @@ type Post struct {
 	UpdatedAt    time.Time
 }
 
+// CreatePostRequest — тело POST /api/posts. Один и тот же метод создаёт и обновляет
+// публикацию: выбор определяется тем, существует ли уже запись с указанным ID.
 type CreatePostRequest struct {
-	ID           string       `json:"id" v8:"required,alphanum,min=8,max=10"`
-	Author       *string      `json:"author" v8:"omitempty,max=100"`
-	ThumbnailURL *string      `json:"thumbnailUrl" v8:"omitempty,url,max=500"`
-	Slug         string       `json:"slug" v8:"required,max=255,slug"`
-	Title        string       `json:"title" v8:"required,max=500"`
-	Annotation   *string      `json:"annotation" v8:"omitempty,max=1000"`
-	Content      string       `json:"content" v8:"required,max=100000"`
-	ContentType  string       `json:"contentType" v8:"required,oneof=html md"`
-	Tags         []string     `json:"tags" v8:"omitempty,dive,max=50"`
-	Attachments  []Attachment `json:"attachments" v8:"omitempty,dive"`
+	// ID — клиентский идентификатор публикации: 8–10 alphanumeric символов.
+	// Обязателен. Если запись с таким ID уже есть, она обновляется, иначе создаётся новая.
+	ID string `json:"id" v8:"required,alphanum,min=8,max=10"`
+
+	// Author — подпись автора (отображаемое имя, не ID пользователя), не более 100 символов.
+	// Необязательна: отсутствие или null означает, что подпись не задана.
+	Author *string `json:"author" v8:"omitempty,max=100"`
+
+	// ThumbnailURL — URL обложки публикации, валидный URL, не более 500 символов.
+	// Необязателен. Ключ в запросе — thumbnailUrl, в ответе — thumbnail_url.
+	ThumbnailURL *string `json:"thumbnailUrl" v8:"omitempty,url,max=500"`
+
+	// Slug — URL-идентификатор публикации: строчные латинские буквы и цифры,
+	// дефисы только между словами (например, my-post-1). Не более 255 символов.
+	// Глобально уникален; конфликт возвращает 409 SLUG_EXISTS.
+	Slug string `json:"slug" v8:"required,max=255,slug"`
+
+	// Title — заголовок публикации, обязательный, не более 500 символов.
+	Title string `json:"title" v8:"required,max=500"`
+
+	// Annotation — краткое описание (анотация), не более 1000 символов.
+	// Необязательно; участвует в поиске и отображается в списке публикаций.
+	Annotation *string `json:"annotation" v8:"omitempty,max=1000"`
+
+	// Content — тело публикации, обязательное, не более 100000 символов.
+	// Интерпретируется согласно ContentType.
+	Content string `json:"content" v8:"required,max=100000"`
+
+	// ContentType — формат тела: html или md. Обязателен.
+	// При создании без значения используется md. Ключ в запросе — contentType, в ответе — content_type.
+	ContentType string `json:"contentType" v8:"required,oneof=html md"`
+
+	// Tags — имена тегов, каждое не более 50 символов. Необязательны.
+	// Отсутствующий или пустой список полностью очищает связи публикации с тегами.
+	Tags []string `json:"tags" v8:"omitempty,dive,max=50"`
+
+	// Attachments — список вложений. Необязателен; при обновлении полностью заменяет предыдущий список.
+	Attachments []Attachment `json:"attachments" v8:"omitempty,dive"`
 }
 
+// PostResponse — полная публикация, возвращаемая POST /api/posts и GET /api/posts/{id}.
+// Используется для заполнения формы редактирования (в отличие от PostSummaryResponse,
+// здесь есть content, content_type, slug и attachments).
 type PostResponse struct {
-	ID           string       `json:"id"`
-	OwnerID      string       `json:"owner_id"`
-	Author       *string      `json:"author"`
-	Status       string       `json:"status"`
-	Visibility   string       `json:"visibility"`
-	ThumbnailURL *string      `json:"thumbnail_url"`
-	Slug         string       `json:"slug"`
-	Title        string       `json:"title"`
-	Annotation   *string      `json:"annotation"`
-	Content      string       `json:"content"`
-	ContentType  string       `json:"content_type"`
-	Tags         []string     `json:"tags"`
-	Attachments  []Attachment `json:"attachments"`
-	CreatedAt    time.Time    `json:"created_at"`
-	UpdatedAt    time.Time    `json:"updated_at"`
+	// ID — идентификатор публикации, совпадает с ID из запроса на создание/обновление.
+	ID string `json:"id"`
+
+	// OwnerID — ID пользователя-владельца; выставляется сервером из JWT, через API не редактируется.
+	OwnerID string `json:"owner_id"`
+
+	// Author — подпись автора (отображаемое имя) или null, если не задана.
+	Author *string `json:"author"`
+
+	// Status — статус публикации: draft или published.
+	// При создании сервер выставляет draft, при обновлении сохраняет текущее значение.
+	Status string `json:"status"`
+
+	// Visibility — видимость: public, registered или private.
+	// При создании сервер выставляет private, при обновлении сохраняет текущее значение.
+	Visibility string `json:"visibility"`
+
+	// ThumbnailURL — URL обложки или null. Ключ ответа — thumbnail_url (в запросе — thumbnailUrl).
+	ThumbnailURL *string `json:"thumbnail_url"`
+
+	// Slug — URL-идентификатор публикации, глобально уникален.
+	Slug string `json:"slug"`
+
+	// Title — заголовок публикации.
+	Title string `json:"title"`
+
+	// Annotation — краткое описание или null.
+	Annotation *string `json:"annotation"`
+
+	// Content — тело публикации в формате ContentType.
+	Content string `json:"content"`
+
+	// ContentType — формат тела: html или md. Ключ ответа — content_type (в запросе — contentType).
+	ContentType string `json:"content_type"`
+
+	// Tags — имена тегов; пустой массив, если теги не заданы.
+	Tags []string `json:"tags"`
+
+	// Attachments — список вложений; пустой массив, если вложений нет.
+	Attachments []Attachment `json:"attachments"`
+
+	// CreatedAt — время создания в формате RFC3339, выставляется сервером.
+	CreatedAt time.Time `json:"created_at"`
+
+	// UpdatedAt — время последнего обновления в формате RFC3339, выставляется сервером.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type PostListResponse struct {
@@ -69,17 +144,39 @@ type PostListResponse struct {
 	Pagination pagination.Pagination `json:"pagination"`
 }
 
+// PostSummaryResponse — краткая карточка публикации для GET /api/posts.
+// Намеренно не содержит content, content_type, slug, attachments и owner_id —
+// для редактирования нужно получать полный PostResponse через GET /api/posts/{id}.
 type PostSummaryResponse struct {
-	ID           string   `json:"id"`
-	Author       *string  `json:"author"`
-	Title        string   `json:"title"`
-	Annotation   *string  `json:"annotation,omitempty"`
-	ThumbnailURL *string  `json:"thumbnail_url,omitempty"`
-	Status       string   `json:"status"`
-	Visibility   string   `json:"visibility"`
-	Tags         []string `json:"tags,omitempty"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	// ID — идентификатор публикации.
+	ID string `json:"id"`
+
+	// Author — подпись автора или null.
+	Author *string `json:"author"`
+
+	// Title — заголовок публикации.
+	Title string `json:"title"`
+
+	// Annotation — краткое описание, может отсутствовать.
+	Annotation *string `json:"annotation,omitempty"`
+
+	// ThumbnailURL — URL обложки, может отсутствовать.
+	ThumbnailURL *string `json:"thumbnail_url,omitempty"`
+
+	// Status — статус: draft или published.
+	Status string `json:"status"`
+
+	// Visibility — видимость: public, registered или private.
+	Visibility string `json:"visibility"`
+
+	// Tags — имена тегов, могут отсутствовать.
+	Tags []string `json:"tags,omitempty"`
+
+	// CreatedAt — время создания в формате RFC3339.
+	CreatedAt time.Time `json:"created_at"`
+
+	// UpdatedAt — время последнего обновления в формате RFC3339.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type ListParams struct {
