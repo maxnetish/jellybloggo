@@ -86,6 +86,28 @@ describe('PostEditComponent', () => {
     expect(getById).not.toHaveBeenCalled();
   });
 
+  it('shows the thumbnail preview after debounce and hides it for an invalid url', async () => {
+    await setup();
+    component['form'].thumbnailUrl().value.set('https://example.com/cover.png');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    expect(fixture.nativeElement.querySelector('.thumbnail-preview')).toBeNull();
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.thumbnail-preview-image')?.getAttribute('src'),
+      ).toBe('https://example.com/cover.png');
+    }, { timeout: 3000 });
+
+    component['form'].thumbnailUrl().value.set('not a url');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    expect(fixture.nativeElement.querySelector('.thumbnail-preview')).toBeNull();
+  });
+
   it('saves a new post with a generated id and optional fields omitted', async () => {
     await setup();
     component['form'].slug().value.set('new-post');

@@ -67,28 +67,38 @@
     </tui-textfield>
     <tui-error [formField]="form.annotation" />
 
-    <tui-textfield>
-      <label tuiLabel>Thumbnail url</label>
-      <textarea
-        placeholder="https://..."
-        tuiTextarea
-        [minRows]="1"
-        [maxRows]="3"
-        [formField]="form.thumbnailUrl"
-      ></textarea>
-      <button
-        appearance="action-grayscale"
-        iconStart="@tui.file-image"
-        tuiIconButton
-        type="button"
-        size="l"
-        class="button-in-input"
-        (click)="selectThumbnailClick()"
-      >
-        Select from file store
-      </button>
-    </tui-textfield>
-    <tui-error [formField]="form.thumbnailUrl" />
+    <div class="thumbnail-field">
+      <div class="thumbnail-textfield">
+        <tui-textfield>
+          <label tuiLabel>Thumbnail url</label>
+          <textarea
+            placeholder="https://..."
+            tuiTextarea
+            [minRows]="1"
+            [maxRows]="3"
+            [formField]="form.thumbnailUrl"
+          ></textarea>
+          <button
+            appearance="action-grayscale"
+            iconStart="@tui.file-image"
+            tuiIconButton
+            type="button"
+            size="l"
+            class="button-in-input"
+            (click)="selectThumbnailClick()"
+          >
+            Select from file store
+          </button>
+        </tui-textfield>
+        <tui-error [formField]="form.thumbnailUrl" />
+      </div>
+
+      @if (thumbnailPreviewUrl(); as url) {
+        <div class="thumbnail-preview">
+          <img class="thumbnail-preview-image" [src]="url" alt="Thumbnail preview" />
+        </div>
+      }
+    </div>
 
     <tui-textfield tuiChevron>
       <label tuiLabel>Content type</label>

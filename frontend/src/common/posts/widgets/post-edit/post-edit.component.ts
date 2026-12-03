@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormField, FormRoot, submit } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
 import { TuiPlatform } from '@taiga-ui/cdk';
@@ -27,7 +27,7 @@ import {
   TuiTextarea,
 } from '@taiga-ui/kit';
 import { TuiCardLarge, TuiForm, TuiHeader } from '@taiga-ui/layout';
-import { firstValueFrom, take } from 'rxjs';
+import { debounceTime, firstValueFrom, take } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
 import { User } from '../../../auth/model/user';
 import { SelectFileFromStoreModal } from '../../../filestorage/widgets/select-file-from-store/select-file-from-store.modal';
@@ -76,6 +76,17 @@ export class PostEditComponent {
   private readonly selectFileFromStoreModal = inject(SelectFileFromStoreModal);
 
   protected readonly form = createPostForm();
+
+  private readonly debouncedThumbnailUrl = toSignal(
+    toObservable(this.form.thumbnailUrl().value).pipe(debounceTime(2000)),
+    { initialValue: '' },
+  );
+
+  protected readonly thumbnailPreviewUrl = computed(() => {
+    const url = this.debouncedThumbnailUrl();
+    return url && this.form.thumbnailUrl().valid() ? url : null;
+  });
+
   protected readonly contentTypes = POST_CONTENT_TYPES;
   protected readonly isNew = signal(false);
   protected readonly loading = signal(false);
