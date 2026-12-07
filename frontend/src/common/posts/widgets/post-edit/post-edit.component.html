@@ -100,7 +100,7 @@
       }
     </div>
 
-    <tui-textfield tuiChevron>
+    <tui-textfield tuiChevron [stringify]="stringifyContentType">
       <label tuiLabel>Content type</label>
       <input tuiSelect [formField]="form.contentType" />
       <tui-data-list-wrapper *tuiDropdown [items]="contentTypes" />

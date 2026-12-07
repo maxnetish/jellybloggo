@@ -185,6 +185,21 @@ describe('PostEditComponent', () => {
     });
   });
 
+  it('displays the content type label instead of the raw value in the select input', async () => {
+    await setup();
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    const input = fixture.nativeElement.querySelector('input[tuiSelect]') as HTMLInputElement;
+    expect(input.value).toBe('Markdown');
+
+    component['form'].contentType().value.set('html');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    expect(input.value).toBe('HTML');
+  });
+
   it('shows a toast and blocks saving when the post cannot be loaded', async () => {
     await setup({ id: post.id }, { getByIdResult: throwError(() => ({ error: { error: 'Forbidden' } })) });
 

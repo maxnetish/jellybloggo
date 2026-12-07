@@ -31,7 +31,11 @@ import { debounceTime, firstValueFrom, take } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
 import { User } from '../../../auth/model/user';
 import { SelectFileFromStoreModal } from '../../../filestorage/widgets/select-file-from-store/select-file-from-store.modal';
-import { POST_CONTENT_TYPES } from '../../model/post-content-type';
+import {
+  POST_CONTENT_TYPES,
+  POST_CONTENT_TYPE_LABELS,
+  type PostContentType,
+} from '../../model/post-content-type';
 import { postStatusMap, postVisibilityMap } from '../../model/post-response';
 import { PostsService } from '../../posts.service';
 import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit.form';
@@ -88,6 +92,11 @@ export class PostEditComponent {
   });
 
   protected readonly contentTypes = POST_CONTENT_TYPES;
+
+  /** Пер-селект маппинг value → label («md» → «Markdown») для опций и инпута. */
+  protected readonly stringifyContentType = (value: PostContentType): string =>
+    POST_CONTENT_TYPE_LABELS[value] ?? value;
+
   protected readonly isNew = signal(false);
   protected readonly loading = signal(false);
   protected readonly loadFailed = signal(false);
