@@ -55,17 +55,41 @@
     </tui-textfield>
     <tui-error [formField]="form.title" />
 
-    <tui-textfield>
-      <label tuiLabel>Annotation</label>
-      <textarea
-        placeholder="Short description"
-        tuiTextarea
-        [minRows]="2"
-        [maxRows]="4"
-        [formField]="form.annotation"
-      ></textarea>
-    </tui-textfield>
-    <tui-error [formField]="form.annotation" />
+    <div class="annotation-field">
+      <div class="annotation-view-switch">
+        @for (mode of viewModes; track mode) {
+          <label
+            [iconStart]="viewModeMeta[mode].icon"
+            [title]="viewModeMeta[mode].label"
+            appearance="outline-grayscale"
+            tuiChip
+          >
+            <input
+              (change)="annotationView.set(mode)"
+              [attr.aria-label]="viewModeMeta[mode].label"
+              [checked]="annotationView() === mode"
+              appearance="outline-grayscale"
+              name="annotation-view"
+              tuiChip
+              type="radio"
+              [value]="mode"
+            />
+          </label>
+        }
+      </div>
+
+      <tui-textfield>
+        <label tuiLabel>Annotation</label>
+        <textarea
+          placeholder="Short description"
+          tuiTextarea
+          [minRows]="2"
+          [maxRows]="4"
+          [formField]="form.annotation"
+        ></textarea>
+      </tui-textfield>
+      <tui-error [formField]="form.annotation" />
+    </div>
 
     <div class="thumbnail-field">
       <div class="thumbnail-textfield">

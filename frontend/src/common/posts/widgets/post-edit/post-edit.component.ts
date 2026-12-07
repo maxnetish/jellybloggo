@@ -20,6 +20,7 @@ import {
   TuiAvatar,
   TuiBadge,
   TuiChevron,
+  TuiChip,
   TuiDataListWrapper,
   TuiInputChip,
   TuiSelect,
@@ -37,6 +38,7 @@ import {
   type PostContentType,
 } from '../../model/post-content-type';
 import { postStatusMap, postVisibilityMap } from '../../model/post-response';
+import { POST_FIELD_VIEW_MODES, type PostFieldViewMode } from '../../model/post-view-mode';
 import { PostsService } from '../../posts.service';
 import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit.form';
 
@@ -64,6 +66,7 @@ import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit
     TuiStatus,
     TuiAppearance,
     TuiLoader,
+    TuiChip,
     FormField,
     FormRoot,
     TuiButton,
@@ -96,6 +99,16 @@ export class PostEditComponent {
   /** Пер-селект маппинг value → label («md» → «Markdown») для опций и инпута. */
   protected readonly stringifyContentType = (value: PostContentType): string =>
     POST_CONTENT_TYPE_LABELS[value] ?? value;
+
+  protected readonly viewModes = POST_FIELD_VIEW_MODES;
+  protected readonly annotationView = signal<PostFieldViewMode>('edit');
+
+  /** Иконка и подпись для каждого режима переключателя вида поля. */
+  protected readonly viewModeMeta: Record<PostFieldViewMode, { icon: string; label: string }> = {
+    edit: { icon: '@tui.pen-line', label: 'Edit' },
+    preview: { icon: '@tui.eye', label: 'Preview' },
+    editAndPreview: { icon: '@tui.columns-2', label: 'Edit and preview' },
+  };
 
   protected readonly isNew = signal(false);
   protected readonly loading = signal(false);

@@ -200,6 +200,24 @@ describe('PostEditComponent', () => {
     expect(input.value).toBe('HTML');
   });
 
+  it('switches the annotation view mode via the chip radio group', async () => {
+    await setup();
+    fixture.detectChanges();
+
+    const radios = [
+      ...(fixture.nativeElement.querySelectorAll(
+        'input[name="annotation-view"]',
+      ) as NodeListOf<HTMLInputElement>),
+    ];
+    expect(radios).toHaveLength(3);
+    expect(component['annotationView']()).toBe('edit');
+
+    radios[1]!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(component['annotationView']()).toBe('preview');
+  });
+
   it('shows a toast and blocks saving when the post cannot be loaded', async () => {
     await setup({ id: post.id }, { getByIdResult: throwError(() => ({ error: { error: 'Forbidden' } })) });
 

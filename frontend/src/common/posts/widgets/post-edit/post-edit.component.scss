@@ -42,3 +42,21 @@
   display: flex;
   gap: 0.5rem;
 }
+
+.annotation-field {
+  display: flex;
+  flex-direction: column;
+
+  // tuiForm даёт всем tui-error отрицательный margin (компенсация своего gap),
+  // а внутри группы gap'а нет — ошибка должна идти под textfield впритык.
+  > tui-error {
+    margin-block-start: 0;
+  }
+}
+
+.annotation-view-switch {
+  display: flex;
+  gap: 0.5rem;
+  // Маленький зазор до поля — меньше form-gap (1.25rem), но не впритык.
+  margin-block-end: 0.5rem;
+}
