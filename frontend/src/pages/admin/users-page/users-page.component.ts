@@ -1,10 +1,10 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, TemplateRef, ViewChild } from '@angular/core';
 import { TuiTable, TuiTablePagination, TuiTablePaginationEvent } from '@taiga-ui/addon-table';
 import {
   TuiButton,
   TuiDialogContext,
-  TuiDialogService,
+  TuiDialogService, TuiIcon,
   TuiInputDirective,
   TuiLabel,
   TuiLoader,
@@ -29,6 +29,7 @@ import {
   usersFilterFormToCriteria,
 } from './users-page-filter.form';
 import { FormField, FormRoot } from '@angular/forms/signals';
+import { SortDir, SortDirMap } from '../../../common/api/sort-dir';
 
 /**
  * TuiConfirm рендерит content через innerHTML, поэтому данные пользователя
@@ -56,6 +57,8 @@ function escapeHtml(value: string): string {
     FormRoot,
     FormField,
     TuiFilter,
+    TuiIcon,
+    NgTemplateOutlet,
   ],
   templateUrl: './users-page.component.html',
   styleUrl: './users-page.component.scss',
@@ -136,4 +139,9 @@ export class UsersPageComponent {
       .subscribe(() => this.store.deleteUser(login));
   }
 
+  protected identitySortOrder(val: SortDir) {
+    return val;
+  }
+
+  protected readonly SortDirMap = SortDirMap;
 }

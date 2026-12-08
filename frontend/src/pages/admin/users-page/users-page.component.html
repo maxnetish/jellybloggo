@@ -57,11 +57,22 @@
         </colgroup>
         <thead>
         <tr>
-          <th tuiTh>Login</th>
+          <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
+              tableSortBy: store.sortBy(),
+              colFieldName: 'login',
+              tableSortDir: store.sortDir(),
+              tableColumnLabel: 'Login',
+              }"
+          />
           <th tuiTh>Full name</th>
           <th tuiTh>Roles</th>
-          <th tuiTh>Created at</th>
-          <th tuiTh></th>
+          <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
+              tableSortBy: store.sortBy(),
+              colFieldName: 'created_at',
+              tableSortDir: store.sortDir(),
+              tableColumnLabel: 'Created at',
+              }"
+          />
         </tr>
         </thead>
         <tbody tuiTbody>
@@ -120,3 +131,39 @@
     </footer>
   </ng-template>
 </div>
+
+
+<ng-template
+  #sortingTableHeader
+  let-tableColumnLabel="tableColumnLabel"
+  let-tableSortBy="tableSortBy"
+  let-colFieldName="colFieldName"
+  let-tableSortDir="tableSortDir"
+  let-alignRight="alignRight"
+>
+  <th
+    tuiTh
+    [aria-sort]="
+      tableSortBy === colFieldName
+        ? SortDirMap[identitySortOrder(tableSortDir)]?.ariaSort
+        : undefined
+    "
+  >
+    <div [class.justify-end]="alignRight">
+      <button
+        type="button"
+        class="sort-button"
+        (click)="store.changeSortBy(colFieldName)"
+      >
+        <span>{{ tableColumnLabel }}</span>
+        @if (tableSortBy === colFieldName) {
+          <tui-icon
+            [icon]="SortDirMap[identitySortOrder(tableSortDir)]?.icon"
+            [style.block-size.px]="20"
+            [style.inline-size.px]="20"
+          />
+        }
+      </button>
+    </div>
+  </th>
+</ng-template>

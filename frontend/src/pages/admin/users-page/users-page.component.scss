@@ -40,3 +40,18 @@
   //min-width: 62rem;
   table-layout: fixed;
 }
+
+.sort-button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: var(--tui-typography-body-s);
+  text-align: start;
+  word-break: break-word;
+  hyphens: auto;
+  background-color: inherit;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--tui-text-secondary);
+}
