@@ -16,6 +16,25 @@
     </button>
   </header>
 
+  <search tuiSearch>
+    <form [formRoot]="filterForm">
+      <fieldset tuiTextfieldSize="s">
+        <tui-textfield iconStart="@tui.search" [style.max-inline-size.px]="600">
+          <input
+            [formField]="filterForm.search"
+            placeholder="Search"
+            tuiInput
+          />
+        </tui-textfield>
+        <tui-filter
+          [formField]="filterForm.roles"
+          size="s"
+          [items]="roleOptions"
+        />
+      </fieldset>
+    </form>
+  </search>
+
   <tui-table-pagination
     [items]="pageSizeOptions"
     [page]="store.pageNumber()"
@@ -26,7 +45,7 @@
 
   <tui-elastic-container class="table-container">
     @if (store.isLoading() && !store.content().length) {
-      <tui-loader />
+      <tui-loader/>
     } @else {
       <table class="users-table" tuiTable>
         <colgroup>
@@ -37,13 +56,13 @@
           <col [style.width.px]="54"/>
         </colgroup>
         <thead>
-          <tr>
-            <th tuiTh>Login</th>
-            <th tuiTh>Full name</th>
-            <th tuiTh>Roles</th>
-            <th tuiTh>Created at</th>
-            <th tuiTh></th>
-          </tr>
+        <tr>
+          <th tuiTh>Login</th>
+          <th tuiTh>Full name</th>
+          <th tuiTh>Roles</th>
+          <th tuiTh>Created at</th>
+          <th tuiTh></th>
+        </tr>
         </thead>
         <tbody tuiTbody>
           @for (user of store.content(); track user.id) {
@@ -51,7 +70,7 @@
               <td tuiTd>{{ user.login }}</td>
               <td tuiTd>{{ user.full_name || '—' }}</td>
               <td tuiTd>
-                <app-user-roles [user]="user" (rolesChange)="onRolesChange(user.login, $event)" />
+                <app-user-roles [user]="user" (rolesChange)="onRolesChange(user.login, $event)"/>
               </td>
               <td tuiTd>{{ user.created_at | date: 'dd.MM.yyyy' }}</td>
               <td tuiTd>
@@ -89,7 +108,7 @@
   <ng-template #inviteDialog let-observer>
     <tui-textfield tuiTextfieldSize="m">
       <label tuiLabel>Link</label>
-      <input [ngModel]="inviteLink" [readonly]="true" tuiInput />
+      <input [ngModel]="inviteLink" [readonly]="true" tuiInput/>
     </tui-textfield>
     <p class="invite-hint">
       Share this link to invite a new user. The link expires in 24 hours and can only be used once.

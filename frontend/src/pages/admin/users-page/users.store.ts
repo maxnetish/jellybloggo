@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TuiNotificationService } from '@taiga-ui/core';
 import {
   getState,
-  patchState,
+  patchState, signalMethod,
   signalStore,
   withComputed,
   withMethods,
@@ -17,12 +17,14 @@ import { Paged } from '../../../common/api/paged';
 import { User } from '../../../common/auth/model/user';
 import { UpdateRolesRequest } from '../../../common/users/model/update-roles-request';
 import { UsersService } from '../../../common/users/users.service';
+import { UsersRequest } from '../../../common/users/model/users-request';
 
 type UsersState = {
   users: PaginatedResponse<User> | null;
   pageSize: number;
   pageNumber: number;
   isLoading: boolean;
+  criteria: UsersRequest;
 };
 
 const initialState: UsersState = {
@@ -30,6 +32,7 @@ const initialState: UsersState = {
   pageSize: 10,
   pageNumber: 0,
   isLoading: false,
+  criteria: {},
 };
 
 export const UsersStore = signalStore(
@@ -47,6 +50,7 @@ export const UsersStore = signalStore(
       return usersService.getUsers({
         // API is 1-based, while pageNumber in the store is 0-based (UI semantics)
         page: { page: state.pageNumber + 1, per_page: state.pageSize } satisfies Paged,
+        request: state.criteria,
       });
     }
 
@@ -160,6 +164,10 @@ export const UsersStore = signalStore(
         patchState(store, { pageSize, pageNumber: 0 });
         reload();
       },
+      commitCriteria: signalMethod<UsersRequest>((criteria) => {
+          patchState(store, {criteria, pageNumber: 0});
+          reload();
+      }),
     };
   }),
 );

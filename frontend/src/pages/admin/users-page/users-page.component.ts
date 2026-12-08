@@ -11,14 +11,24 @@ import {
   TuiNotificationService,
   TuiTextfield,
 } from '@taiga-ui/core';
-import { TUI_CONFIRM, TuiConfirmData, TuiCopy } from '@taiga-ui/kit';
-import { TuiElasticContainer } from '@taiga-ui/layout';
+import {
+  TUI_CONFIRM,
+  TuiConfirmData,
+  TuiFilter,
+} from '@taiga-ui/kit';
+import { TuiElasticContainer, TuiSearch } from '@taiga-ui/layout';
 import { catchError, filter, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../common/auth/auth.service';
 import { Role } from '../../../common/auth/model/user-role';
 import { UserRolesComponent } from './user-roles.component';
 import { UsersStore } from './users.store';
 import { FormsModule } from '@angular/forms';
+import {
+  applyCriteriaToUsersFilterForm,
+  createUsersFilterForm,
+  usersFilterFormToCriteria,
+} from './users-page-filter.form';
+import { FormField, FormRoot } from '@angular/forms/signals';
 
 /**
  * TuiConfirm рендерит content через innerHTML, поэтому данные пользователя
@@ -41,8 +51,11 @@ function escapeHtml(value: string): string {
     TuiTablePagination,
     TuiTextfield,
     UserRolesComponent,
-    TuiCopy,
     FormsModule,
+    TuiSearch,
+    FormRoot,
+    FormField,
+    TuiFilter,
   ],
   templateUrl: './users-page.component.html',
   styleUrl: './users-page.component.scss',
@@ -53,6 +66,8 @@ export class UsersPageComponent {
   @ViewChild('inviteDialog') inviteDialog!: TemplateRef<TuiDialogContext>;
 
   protected readonly store = inject(UsersStore);
+  protected filterForm = createUsersFilterForm();
+
   private readonly dialogs = inject(TuiDialogService);
   private readonly authService = inject(AuthService);
   private readonly notifications = inject(TuiNotificationService);
@@ -61,8 +76,18 @@ export class UsersPageComponent {
 
   protected readonly pageSizeOptions = [10, 20, 50] as const;
 
+  protected readonly roleOptions = Object.values(Role);
+
   constructor() {
-    this.store.loadPage();
+    // initial form fill
+    applyCriteriaToUsersFilterForm({
+      form: this.filterForm,
+      criteria: this.store.criteria(),
+    });
+
+    // wire up filter form
+    // initial fill calls from here
+    this.store.commitCriteria(usersFilterFormToCriteria({form: this.filterForm}));
   }
 
   protected onInvite(): void {
@@ -110,4 +135,5 @@ export class UsersPageComponent {
       .pipe(filter(Boolean))
       .subscribe(() => this.store.deleteUser(login));
   }
+
 }

@@ -40,9 +40,10 @@ export class UsersService {
       `${this.baseUrl}/users`,
       {
         params: {
-          ...request,
           ...page,
           ...sort,
+          roles: request?.roles || [],
+          search: request?.search || [],
         },
       }
     );

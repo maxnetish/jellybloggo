@@ -35,8 +35,8 @@
               }
             ],
             "styles": [
-              "node_modules/@taiga-ui/styles/taiga-ui-theme.less",
-              "node_modules/@taiga-ui/styles/taiga-ui-fonts.less",
+              "@taiga-ui/styles/taiga-ui-theme.css",
+              "@taiga-ui/styles/taiga-ui-fonts.css",
               "src/styles.scss"
             ],
             "server": "src/main.server.ts",
