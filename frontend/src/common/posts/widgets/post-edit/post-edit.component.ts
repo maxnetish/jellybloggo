@@ -118,6 +118,9 @@ export class PostEditComponent {
   protected readonly loading = signal(false);
   protected readonly loadFailed = signal(false);
 
+  /** Публичный флаг для canDeactivate-гарда: есть несохранённые изменения. */
+  readonly isDirty = computed(() => this.form().dirty());
+
   protected readonly formStatusIcon = computed(() =>
     this.isNew() || this.loadFailed() || this.form().dirty() ? '@tui.pen-line' : '@tui.cloud-check',
   );

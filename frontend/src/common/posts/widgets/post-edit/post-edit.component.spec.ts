@@ -257,6 +257,24 @@ describe('PostEditComponent', () => {
     expect(component['contentView']()).toBe('editAndPreview');
   });
 
+  it('tracks dirty state for the unsaved changes guard', async () => {
+    await setup();
+    fixture.detectChanges();
+
+    expect(component.isDirty()).toBe(false);
+
+    // Программный value.set не помечает форму dirty — эмулируем ввод пользователя.
+    const title = fixture.nativeElement.querySelector(
+      'textarea[placeholder="Post title"]',
+    ) as HTMLTextAreaElement;
+    title.value = 'Changed title';
+    title.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    expect(component.isDirty()).toBe(true);
+  });
+
   it('shows a toast and blocks saving when the post cannot be loaded', async () => {
     await setup({ id: post.id }, { getByIdResult: throwError(() => ({ error: { error: 'Forbidden' } })) });
 

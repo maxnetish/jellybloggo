@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, viewChild } from '@angular/core';
 import { PostEditComponent } from '../../../common/posts/widgets/post-edit/post-edit.component';
 
 @Component({
@@ -8,4 +8,11 @@ import { PostEditComponent } from '../../../common/posts/widgets/post-edit/post-
   styleUrl: './posts-edit-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PostsEditPageComponent {}
+export class PostsEditPageComponent {
+  private readonly postEdit = viewChild(PostEditComponent);
+
+  /** Для UnsavedChangesGuard: dirty-состояние формы редактирования. */
+  isDirty(): boolean {
+    return this.postEdit()?.isDirty() ?? false;
+  }
+}

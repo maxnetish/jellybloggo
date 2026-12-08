@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '../../../common/auth/auth.guard';
+import { UnsavedChangesGuard } from '../../../common/posts/unsaved-changes.guard';
 import { Role } from '../../../common/auth/model/user-role';
 
 export const adminChildRoutes: Routes = [
@@ -30,5 +31,6 @@ export const adminChildRoutes: Routes = [
     loadComponent: () =>
       import('../posts-edit-page/posts-edit-page.component').then((m) => m.PostsEditPageComponent),
     canActivate: [authGuard({ role: [Role.admin, Role.author] })],
+    canDeactivate: [UnsavedChangesGuard],
   },
 ];
