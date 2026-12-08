@@ -4,23 +4,23 @@ import { PostContentType } from './post-content-type';
 /** Статус публикации: @see backend/internal/posts/model.go:PostResponse.Status */
 export type PostStatus = 'draft' | 'published';
 
-/** Внешний вид бейджа статуса в форме редактирования. */
-export const postStatusMap: Record<PostStatus, { badgeAppearance: string }> = {
-  draft: { badgeAppearance: 'info' },
-  published: { badgeAppearance: 'primary' },
+/** Внешний вид и подпись бейджа статуса в форме редактирования. */
+export const postStatusMap: Record<PostStatus, { badgeAppearance: string; label: string }> = {
+  draft: { badgeAppearance: 'info', label: 'Draft' },
+  published: { badgeAppearance: 'primary', label: 'Published' },
 };
 
 /** Видимость публикации: @see backend/internal/posts/model.go:PostResponse.Visibility */
 export type PostVisibility = 'public' | 'registered' | 'private';
 
-/** Внешний вид и иконка бейджа видимости в форме редактирования. */
+/** Внешний вид, иконка и подпись бейджа видимости в форме редактирования. */
 export const postVisibilityMap: Record<
   PostVisibility,
-  { badgeAppearance: string; iconStart: string }
+  { badgeAppearance: string; iconStart: string; label: string }
 > = {
-  public: { badgeAppearance: 'primary', iconStart: '@tui.globe' },
-  registered: { badgeAppearance: 'positive', iconStart: '@tui.user-group' },
-  private: { badgeAppearance: 'neutral', iconStart: '@tui.lock-keyhole' },
+  public: { badgeAppearance: 'primary', iconStart: '@tui.globe', label: 'For all' },
+  registered: { badgeAppearance: 'positive', iconStart: '@tui.user-group', label: 'For registered users' },
+  private: { badgeAppearance: 'neutral', iconStart: '@tui.lock-keyhole', label: 'For me' },
 };
 
 /**

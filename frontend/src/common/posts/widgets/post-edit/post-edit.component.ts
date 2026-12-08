@@ -129,8 +129,8 @@ export class PostEditComponent {
     this.isNew() || this.loadFailed() || this.form().dirty() ? 'warning' : 'info',
   );
 
-  protected readonly statusAppearance = computed(
-    () => postStatusMap[this.form.status().value()].badgeAppearance,
+  protected readonly statusBadge = computed(
+    () => postStatusMap[this.form.status().value()],
   );
 
   protected readonly visibilityBadge = computed(

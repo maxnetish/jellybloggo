@@ -158,31 +158,49 @@ describe('PostEditComponent', () => {
     });
   });
 
-  it('maps the post status to the badge appearance', async () => {
+  it('maps the post status to the badge appearance and label', async () => {
     await setup({ id: post.id });
 
-    expect(component['statusAppearance']()).toBe('primary');
+    expect(component['statusBadge']()).toEqual({
+      badgeAppearance: 'primary',
+      label: 'Published',
+    });
     component['form'].status().value.set('draft');
-    expect(component['statusAppearance']()).toBe('info');
+    expect(component['statusBadge']()).toEqual({
+      badgeAppearance: 'info',
+      label: 'Draft',
+    });
   });
 
-  it('maps the post visibility to the badge appearance and icon', async () => {
+  it('maps the post visibility to the badge appearance, icon and label', async () => {
     await setup({ id: post.id });
 
     expect(component['visibilityBadge']()).toEqual({
       badgeAppearance: 'primary',
       iconStart: '@tui.globe',
+      label: 'For all',
     });
     component['form'].visibility().value.set('registered');
     expect(component['visibilityBadge']()).toEqual({
       badgeAppearance: 'positive',
       iconStart: '@tui.user-group',
+      label: 'For registered users',
     });
     component['form'].visibility().value.set('private');
     expect(component['visibilityBadge']()).toEqual({
       badgeAppearance: 'neutral',
       iconStart: '@tui.lock-keyhole',
+      label: 'For me',
     });
+  });
+
+  it('shows the mapped labels in the status and visibility badges', async () => {
+    await setup({ id: post.id });
+    fixture.detectChanges();
+
+    const badges = fixture.nativeElement.querySelectorAll('[tuiBadge]');
+    expect(badges[0].textContent.trim()).toBe('Published');
+    expect(badges[1].textContent.trim()).toBe('For all');
   });
 
   it('displays the content type label instead of the raw value in the select input', async () => {

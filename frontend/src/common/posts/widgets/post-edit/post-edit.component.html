@@ -17,13 +17,15 @@
     }
 
     <div class="post-meta">
-      <span [appearance]="statusAppearance()" tuiBadge tuiStatus>{{ form.status().value() }}</span>
+      <span [appearance]="statusBadge().badgeAppearance" tuiBadge tuiStatus>
+        {{ statusBadge().label }}
+      </span>
       <span
         [appearance]="visibilityBadge().badgeAppearance"
         [iconStart]="visibilityBadge().iconStart"
         tuiBadge
       >
-        {{ form.visibility().value() }}
+        {{ visibilityBadge().label }}
       </span>
 
       @if (form.createdAt().value(); as createdAt) {
