@@ -139,6 +139,13 @@ type PostResponse struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// UpdateVisibilityRequest — тело PATCH /api/posts/{id}/visibility.
+// Меняет только видимость публикации; остальные поля не затрагиваются.
+type UpdateVisibilityRequest struct {
+	// Visibility — новая видимость: public, registered или private. Обязательна.
+	Visibility string `json:"visibility" v8:"required,oneof=public registered private"`
+}
+
 type PostListResponse struct {
 	Content    []PostSummaryResponse `json:"content"`
 	Pagination pagination.Pagination `json:"pagination"`

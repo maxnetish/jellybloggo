@@ -332,6 +332,13 @@ definitions:
         description: 'Visibility — видимость: public, registered или private.'
         type: string
     type: object
+  posts.UpdateVisibilityRequest:
+    properties:
+      visibility:
+        description: 'Visibility — новая видимость: public, registered или private.
+          Обязательна.'
+        type: string
+    type: object
   s3config.CreateS3ConfigRequest:
     properties:
       config_name:
@@ -912,6 +919,56 @@ paths:
       security:
       - BearerAuth: []
       summary: Get a post by ID
+      tags:
+      - posts
+  /api/posts/{id}/visibility:
+    patch:
+      consumes:
+      - application/json
+      description: Changes who can see the post once it is published. Admin can change
+        any post, author can change only own posts.
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New visibility
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/posts.UpdateVisibilityRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Updated post
+          schema:
+            $ref: '#/definitions/posts.PostResponse'
+        "400":
+          description: Validation failed
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "401":
+          description: Not authenticated
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "403":
+          description: Forbidden - author role required or not owner
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change post visibility
       tags:
       - posts
   /api/s3-configs:
