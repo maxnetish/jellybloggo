@@ -695,6 +695,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/posts/{id}/status": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Sets the post status to published or draft. Admin can change any post, author can change only own posts.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Change post status (publish/unpublish)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New status",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/posts.UpdateStatusRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated post",
+                        "schema": {
+                            "$ref": "#/definitions/posts.PostResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation failed",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - author role required or not owner",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/posts/{id}/visibility": {
             "patch": {
                 "security": [
@@ -1532,6 +1608,15 @@ const docTemplate = `{
                 },
                 "visibility": {
                     "description": "Visibility — видимость: public, registered или private.",
+                    "type": "string"
+                }
+            }
+        },
+        "posts.UpdateStatusRequest": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "description": "Status — новый статус: draft (черновик/снята с публикации) или published. Обязателен.",
                     "type": "string"
                 }
             }

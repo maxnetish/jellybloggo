@@ -13,6 +13,7 @@ type PostRepository interface {
 	Create(ctx context.Context, post *Post) (*Post, error)
 	Update(ctx context.Context, post *Post) (*Post, error)
 	UpdateVisibility(ctx context.Context, id string, visibility string) (*Post, error)
+	UpdateStatus(ctx context.Context, id string, status string) (*Post, error)
 	UpsertTags(ctx context.Context, tags []string) error
 	SetPostTags(ctx context.Context, postID string, tags []string) error
 	GetTagsByPostID(ctx context.Context, postID string) ([]string, error)
@@ -126,6 +127,18 @@ func (r *postRepository) UpdateVisibility(ctx context.Context, id string, visibi
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update post visibility: %w", err)
+	}
+
+	return r.GetByID(ctx, id)
+}
+
+func (r *postRepository) UpdateStatus(ctx context.Context, id string, status string) (*Post, error) {
+	_, err := r.db.ExecContext(ctx,
+		`UPDATE posts SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+		status, id,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to update post status: %w", err)
 	}
 
 	return r.GetByID(ctx, id)

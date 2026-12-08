@@ -332,6 +332,13 @@ definitions:
         description: 'Visibility — видимость: public, registered или private.'
         type: string
     type: object
+  posts.UpdateStatusRequest:
+    properties:
+      status:
+        description: 'Status — новый статус: draft (черновик/снята с публикации) или
+          published. Обязателен.'
+        type: string
+    type: object
   posts.UpdateVisibilityRequest:
     properties:
       visibility:
@@ -919,6 +926,56 @@ paths:
       security:
       - BearerAuth: []
       summary: Get a post by ID
+      tags:
+      - posts
+  /api/posts/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Sets the post status to published or draft. Admin can change any
+        post, author can change only own posts.
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/posts.UpdateStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Updated post
+          schema:
+            $ref: '#/definitions/posts.PostResponse'
+        "400":
+          description: Validation failed
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "401":
+          description: Not authenticated
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "403":
+          description: Forbidden - author role required or not owner
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change post status (publish/unpublish)
       tags:
       - posts
   /api/posts/{id}/visibility:

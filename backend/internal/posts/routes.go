@@ -12,5 +12,6 @@ func NewRouter(postRepo PostRepository, userRepo users.UserRepository) *chi.Mux 
 	r.Get("/", h.ListPosts)
 	r.Get("/{id}", h.GetPost)
 	r.Patch("/{id}/visibility", h.UpdatePostVisibility)
+	r.Patch("/{id}/status", h.UpdatePostStatus)
 	return r
 }

@@ -146,6 +146,13 @@ type UpdateVisibilityRequest struct {
 	Visibility string `json:"visibility" v8:"required,oneof=public registered private"`
 }
 
+// UpdateStatusRequest — тело PATCH /api/posts/{id}/status.
+// Публикация (published) или снятие с публикации (draft); остальные поля не затрагиваются.
+type UpdateStatusRequest struct {
+	// Status — новый статус: draft (черновик/снята с публикации) или published. Обязателен.
+	Status string `json:"status" v8:"required,oneof=draft published"`
+}
+
 type PostListResponse struct {
 	Content    []PostSummaryResponse `json:"content"`
 	Pagination pagination.Pagination `json:"pagination"`

@@ -408,6 +408,94 @@ func (h *PostHandler) ListPosts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// UpdatePostStatus publishes or unpublishes a post.
+// @Summary Change post status (publish/unpublish)
+// @Description Sets the post status to published or draft. Admin can change any post, author can change only own posts.
+// @Tags posts
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path string true "Post ID"
+// @Param request body UpdateStatusRequest true "New status"
+// @Success 200 {object} PostResponse "Updated post"
+// @Failure 400 {object} validation.ErrorResponse "Validation failed"
+// @Failure 401 {object} validation.ErrorResponse "Not authenticated"
+// @Failure 403 {object} validation.ErrorResponse "Forbidden - author role required or not owner"
+// @Failure 404 {object} validation.ErrorResponse "Not found"
+// @Failure 500 {object} validation.ErrorResponse "Internal server error"
+// @Router /api/posts/{id}/status [patch]
+func (h *PostHandler) UpdatePostStatus(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value("userID").(string)
+	if !ok || userID == "" {
+		validation.RespondJSON(w, http.StatusUnauthorized, validation.ErrorResponse{
+			Error: "not authenticated",
+			Code:  "NOT_AUTHENTICATED",
+		})
+		return
+	}
+
+	actor, err := h.userRepo.GetByID(r.Context(), userID)
+	if err != nil || actor == nil {
+		validation.RespondJSON(w, http.StatusForbidden, validation.ErrorResponse{
+			Error: "forbidden",
+			Code:  "FORBIDDEN",
+		})
+		return
+	}
+
+	if !actor.HasRole("admin") && !actor.HasRole("author") {
+		validation.RespondJSON(w, http.StatusForbidden, validation.ErrorResponse{
+			Error: "forbidden - author or admin role required",
+			Code:  "FORBIDDEN",
+		})
+		return
+	}
+
+	var req UpdateStatusRequest
+	if err := validation.DecodeAndValidate(r, &req); err != nil {
+		validation.WriteValidationError(w, err)
+		return
+	}
+
+	postID := chi.URLParam(r, "id")
+
+	post, err := h.postRepo.GetByID(r.Context(), postID)
+	if err != nil {
+		validation.RespondJSON(w, http.StatusInternalServerError, validation.ErrorResponse{
+			Error: "internal error",
+			Code:  "INTERNAL_ERROR",
+		})
+		return
+	}
+
+	if post == nil {
+		validation.RespondJSON(w, http.StatusNotFound, validation.ErrorResponse{
+			Error: "not found",
+			Code:  "NOT_FOUND",
+		})
+		return
+	}
+
+	if !actor.HasRole("admin") && post.OwnerID != userID {
+		validation.RespondJSON(w, http.StatusForbidden, validation.ErrorResponse{
+			Error: "forbidden - not post owner",
+			Code:  "FORBIDDEN",
+		})
+		return
+	}
+
+	updated, err := h.postRepo.UpdateStatus(r.Context(), postID, req.Status)
+	if err != nil {
+		validation.RespondJSON(w, http.StatusInternalServerError, validation.ErrorResponse{
+			Error: "internal error",
+			Code:  "INTERNAL_ERROR",
+		})
+		return
+	}
+
+	validation.RespondJSON(w, http.StatusOK, PostToResponse(updated))
+}
+
 // UpdatePostVisibility changes the visibility of an existing post.
 // @Summary Change post visibility
 // @Description Changes who can see the post once it is published. Admin can change any post, author can change only own posts.
