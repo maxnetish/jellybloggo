@@ -43,9 +43,39 @@
   gap: 0.5rem;
 }
 
-.annotation-field {
+.editor-field {
   display: flex;
   flex-direction: column;
+}
+
+.editor-view-switch {
+  display: flex;
+  gap: 0.5rem;
+  // Маленький зазор до поля — меньше form-gap (1.25rem), но не впритык.
+  margin-block-end: 0.5rem;
+}
+
+.editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  // tuiForm вешает на tui-elastic-container отрицательный margin
+  // (компенсация своего gap) — внутри группы gap'а нет, иначе наезжает
+  // на переключатель/поле ввода.
+  // gap: elastic-container рекурсивно наследует gap формы, а внутри него
+  // есть пустой ::before-сенсор — из-за наследуемого gap сверху превью
+  // добавляется лишний зазор. Гасим.
+  > tui-elastic-container {
+    margin-block-start: 0;
+    gap: 0;
+  }
+}
+
+.editor-edit {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
 
   // tuiForm даёт всем tui-error отрицательный margin (компенсация своего gap),
   // а внутри группы gap'а нет — ошибка должна идти под textfield впритык.
@@ -54,9 +84,12 @@
   }
 }
 
-.annotation-view-switch {
-  display: flex;
-  gap: 0.5rem;
-  // Маленький зазор до поля — меньше form-gap (1.25rem), но не впритык.
-  margin-block-end: 0.5rem;
+.editor-preview {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  // Контейнер превью: рамка как у превью аватара, поля как у tui-textfield.
+  padding: var(--tui-padding-l);
+  border: 2px dashed var(--tui-border-normal);
+  border-radius: var(--tui-radius-m);
 }

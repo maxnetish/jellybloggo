@@ -218,6 +218,45 @@ describe('PostEditComponent', () => {
     expect(component['annotationView']()).toBe('preview');
   });
 
+  it('toggles between editor and preview for the annotation field', async () => {
+    await setup();
+    fixture.detectChanges();
+
+    const field = fixture.nativeElement.querySelectorAll('.editor-field')[0] as HTMLElement;
+    expect(field.querySelector('textarea')).toBeTruthy();
+    expect(field.querySelector('.post-preview')).toBeNull();
+
+    component['annotationView'].set('preview');
+    fixture.detectChanges();
+
+    expect(field.querySelector('textarea')).toBeNull();
+    expect(field.querySelector('.post-preview')).toBeTruthy();
+
+    component['annotationView'].set('editAndPreview');
+    fixture.detectChanges();
+
+    expect(field.querySelector('textarea')).toBeTruthy();
+    expect(field.querySelector('.post-preview')).toBeTruthy();
+  });
+
+  it('switches the content view mode via the chip radio group', async () => {
+    await setup();
+    fixture.detectChanges();
+
+    const radios = [
+      ...(fixture.nativeElement.querySelectorAll(
+        'input[name="content-view"]',
+      ) as NodeListOf<HTMLInputElement>),
+    ];
+    expect(radios).toHaveLength(3);
+    expect(component['contentView']()).toBe('edit');
+
+    radios[2]!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(component['contentView']()).toBe('editAndPreview');
+  });
+
   it('shows a toast and blocks saving when the post cannot be loaded', async () => {
     await setup({ id: post.id }, { getByIdResult: throwError(() => ({ error: { error: 'Forbidden' } })) });
 

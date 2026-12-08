@@ -55,8 +55,8 @@
     </tui-textfield>
     <tui-error [formField]="form.title" />
 
-    <div class="annotation-field">
-      <div class="annotation-view-switch">
+    <div class="editor-field">
+      <div class="editor-view-switch">
         @for (mode of viewModes; track mode) {
           <label
             [iconStart]="viewModeMeta[mode].icon"
@@ -78,17 +78,33 @@
         }
       </div>
 
-      <tui-textfield>
-        <label tuiLabel>Annotation</label>
-        <textarea
-          placeholder="Short description"
-          tuiTextarea
-          [minRows]="2"
-          [maxRows]="4"
-          [formField]="form.annotation"
-        ></textarea>
-      </tui-textfield>
-      <tui-error [formField]="form.annotation" />
+      <div class="editor-body">
+        @if (annotationView() !== 'preview') {
+          <div class="editor-edit">
+            <tui-textfield>
+              <label tuiLabel>Annotation</label>
+              <textarea
+                placeholder="Short description"
+                tuiTextarea
+                [minRows]="2"
+                [maxRows]="4"
+                [formField]="form.annotation"
+              ></textarea>
+            </tui-textfield>
+            <tui-error [formField]="form.annotation" />
+          </div>
+        }
+
+        @if (annotationView() !== 'edit') {
+          <tui-elastic-container>
+            <app-post-preview
+              class="editor-preview"
+              [source]="form.annotation().value()"
+              [contentType]="form.contentType().value()"
+            />
+          </tui-elastic-container>
+        }
+      </div>
     </div>
 
     <div class="thumbnail-field">
@@ -144,17 +160,57 @@
     </tui-textfield>
     <tui-error [formField]="form.tags" />
 
-    <tui-textfield>
-      <label tuiLabel>Content</label>
-      <textarea
-        placeholder="Post body"
-        tuiTextarea
-        [minRows]="10"
-        [maxRows]="30"
-        [formField]="form.content"
-      ></textarea>
-    </tui-textfield>
-    <tui-error [formField]="form.content" />
+    <div class="editor-field">
+      <div class="editor-view-switch">
+        @for (mode of viewModes; track mode) {
+          <label
+            [iconStart]="viewModeMeta[mode].icon"
+            [title]="viewModeMeta[mode].label"
+            appearance="outline-grayscale"
+            tuiChip
+          >
+            <input
+              (change)="contentView.set(mode)"
+              [attr.aria-label]="viewModeMeta[mode].label"
+              [checked]="contentView() === mode"
+              appearance="outline-grayscale"
+              name="content-view"
+              tuiChip
+              type="radio"
+              [value]="mode"
+            />
+          </label>
+        }
+      </div>
+
+      <div class="editor-body">
+        @if (contentView() !== 'preview') {
+          <div class="editor-edit">
+            <tui-textfield>
+              <label tuiLabel>Content</label>
+              <textarea
+                placeholder="Post body"
+                tuiTextarea
+                [minRows]="10"
+                [maxRows]="30"
+                [formField]="form.content"
+              ></textarea>
+            </tui-textfield>
+            <tui-error [formField]="form.content" />
+          </div>
+        }
+
+        @if (contentView() !== 'edit') {
+          <tui-elastic-container>
+            <app-post-preview
+              class="editor-preview"
+              [source]="form.content().value()"
+              [contentType]="form.contentType().value()"
+            />
+          </tui-elastic-container>
+        }
+      </div>
+    </div>
 
     <footer>
       <button

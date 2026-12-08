@@ -27,7 +27,7 @@ import {
   TuiStatus,
   TuiTextarea,
 } from '@taiga-ui/kit';
-import { TuiCardLarge, TuiForm, TuiHeader } from '@taiga-ui/layout';
+import { TuiCardLarge, TuiElasticContainer, TuiForm, TuiHeader } from '@taiga-ui/layout';
 import { debounceTime, firstValueFrom, take } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
 import { User } from '../../../auth/model/user';
@@ -40,6 +40,7 @@ import {
 import { postStatusMap, postVisibilityMap } from '../../model/post-response';
 import { POST_FIELD_VIEW_MODES, type PostFieldViewMode } from '../../model/post-view-mode';
 import { PostsService } from '../../posts.service';
+import { PostPreviewComponent } from '../post-preview/post-preview.component';
 import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit.form';
 
 @Component({
@@ -47,6 +48,7 @@ import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit
   imports: [
     DatePipe,
     TuiCardLarge,
+    TuiElasticContainer,
     TuiForm,
     TuiPlatform,
     TuiHeader,
@@ -70,6 +72,7 @@ import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit
     FormField,
     FormRoot,
     TuiButton,
+    PostPreviewComponent,
   ],
   templateUrl: './post-edit.component.html',
   styleUrl: './post-edit.component.scss',
@@ -102,6 +105,7 @@ export class PostEditComponent {
 
   protected readonly viewModes = POST_FIELD_VIEW_MODES;
   protected readonly annotationView = signal<PostFieldViewMode>('edit');
+  protected readonly contentView = signal<PostFieldViewMode>('edit');
 
   /** Иконка и подпись для каждого режима переключателя вида поля. */
   protected readonly viewModeMeta: Record<PostFieldViewMode, { icon: string; label: string }> = {
