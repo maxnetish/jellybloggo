@@ -1,0 +1,1 @@
+export type PostsSortKeys = 'created_at' | 'updated_at' | 'author' | 'status' | 'title';

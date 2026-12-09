@@ -1,0 +1,77 @@
+@import './../../../mixins';
+
+.posts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: last baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.page-title {
+  margin: 0;
+  font: var(--tui-typography-heading-h4);
+}
+
+.total-count {
+  font: var(--tui-typography-body-m);
+  color: var(--tui-text-tertiary);
+}
+
+.table-container {
+  display: block;
+}
+
+.posts-table {
+  @include app-table-fixed-compact();
+
+  // При table-layout: fixed min-width на колонках не работает,
+  // поэтому минимальная ширина задаётся контейнеру таблицы,
+  // а скролл даёт tui-scrollbar
+  min-width: 860px;
+
+  .hover-highlight {
+    td {
+      transition-property: background;
+      transition-duration: var(--tui-duration, 0.3s);
+      transition-timing-function: var(--tui-curve-productive-standard);
+      word-break: break-word;
+      hyphens: auto;
+    }
+
+    &:hover td {
+      background-color: var(--tui-background-base-alt);
+    }
+  }
+
+  .tags-cell {
+    [tuibadge]:not(:last-child) {
+      margin-inline-end: 0.25rem;
+    }
+  }
+
+  .cell-when-table-empty {
+    text-align: center;
+  }
+}
+
+.sort-button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: var(--tui-typography-body-s);
+  text-align: start;
+  word-break: break-word;
+  hyphens: auto;
+  background-color: inherit;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--tui-text-secondary);
+}

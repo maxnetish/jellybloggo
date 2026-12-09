@@ -19,6 +19,12 @@
       <tui-icon icon="@tui.cloud" />
       File manager
     </a>
+    @if (currentUser()?.roles?.includes(Role.admin) || currentUser()?.roles?.includes(Role.author)) {
+      <a routerLink="posts">
+        <tui-icon icon="@tui.newspaper" />
+        Posts
+      </a>
+    }
   </nav>
 
   <div class="header-right">

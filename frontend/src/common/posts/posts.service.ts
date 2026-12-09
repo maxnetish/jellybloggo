@@ -2,8 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { PaginatedResponse } from '../api/paginated-response';
+import { Paged } from '../api/paged';
+import { Sort } from '../api/sort';
 import { CreatePostRequest } from './model/create-post-request';
 import { PostResponse } from './model/post-response';
+import { PostSummary } from './model/post-summary';
+import { PostsRequest } from './model/posts-request';
+import { PostsSortKeys } from './model/posts-sort-keys';
 
 /** Сервис для работы с публикациями через /api/posts. */
 @Injectable({
@@ -12,6 +18,35 @@ import { PostResponse } from './model/post-response';
 export class PostsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/posts`;
+
+  /**
+   * Возвращает пагинированный список публикаций.
+   *
+   * @param params — фильтры и пагинация
+   * @returns Observable<PaginatedResponse<PostSummary>>
+   *
+   * @see backend/internal/posts/handler.go — метод ListPosts
+   * @see GET /api/posts
+   */
+  getPosts({request, page, sort}: {
+    request?: PostsRequest;
+    page?: Paged;
+    sort?: Sort<PostsSortKeys>;
+  }): Observable<PaginatedResponse<PostSummary>> {
+    return this.http.get<PaginatedResponse<PostSummary>>(
+      this.baseUrl,
+      {
+        params: {
+          ...page,
+          ...sort,
+          search: request?.search || [],
+          status: request?.status || [],
+          created_at_from: request?.created_at_from || [],
+          created_at_to: request?.created_at_to || [],
+        },
+      }
+    );
+  }
 
   /**
    * Полная публикация для формы редактирования.

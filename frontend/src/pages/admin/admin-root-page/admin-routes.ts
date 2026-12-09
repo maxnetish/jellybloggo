@@ -27,6 +27,12 @@ export const adminChildRoutes: Routes = [
     canActivate: [authGuard({ role: [Role.admin] })],
   },
   {
+    path: 'posts',
+    loadComponent: () =>
+      import('../posts-list-page/posts-list-page.component').then((m) => m.PostsListPageComponent),
+    canActivate: [authGuard({ role: [Role.admin, Role.author] })],
+  },
+  {
     path: 'posts/edit',
     loadComponent: () =>
       import('../posts-edit-page/posts-edit-page.component').then((m) => m.PostsEditPageComponent),

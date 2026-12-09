@@ -1,0 +1,196 @@
+<div class="posts-page">
+  <header class="page-header">
+    <h1 class="page-title">Posts</h1>
+    <span class="total-count">{{ store.total() }} total</span>
+    <a
+      appearance="flat"
+      iconStart="@tui.file-plus-2"
+      routerLink="/admin/posts/edit"
+      size="s"
+      tuiButton
+      class="add-post-button"
+      title="Add post"
+    >
+      Add post
+    </a>
+  </header>
+
+  <search tuiSearch>
+    <form [formRoot]="filterForm">
+      <fieldset tuiTextfieldSize="s">
+        <tui-textfield iconStart="@tui.search" [style.max-inline-size.px]="600">
+          <input
+            [formField]="filterForm.search"
+            placeholder="Search"
+            tuiInput
+          />
+        </tui-textfield>
+        <tui-filter
+          [formField]="filterForm.status"
+          size="s"
+          [items]="statusOptions"
+          [content]="statusContent"
+        />
+        <tui-textfield>
+          <input
+            [formField]="filterForm.createdAt"
+            placeholder="Created at"
+            tuiInputDateRange
+          />
+          <tui-calendar-range *tuiDropdown/>
+        </tui-textfield>
+      </fieldset>
+    </form>
+  </search>
+
+  <tui-table-pagination
+    [items]="pageSizeOptions"
+    [page]="store.pageNumber()"
+    [size]="store.pageSize()"
+    [total]="store.total()"
+    (paginationChange)="onPagination($event)"
+  />
+
+  <tui-elastic-container class="table-container">
+    @if (store.isLoading() && !store.content().length) {
+      <tui-loader/>
+    } @else {
+      <tui-scrollbar>
+        <div class="posts-table">
+          <table>
+            <colgroup>
+              @if (isAdmin()) {
+                <col [style.width.px]="150"/>
+              }
+              <col [style.width.px]="140"/>
+              <col/>
+              <col/>
+              <col [style.width.px]="120"/>
+              <col [style.width.px]="48"/>
+            </colgroup>
+            <thead>
+            <tr>
+              @if (isAdmin()) {
+                <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
+                    tableSortBy: store.sortBy(),
+                    colFieldName: 'author',
+                    tableSortDir: store.sortDir(),
+                    tableColumnLabel: 'Author',
+                    }"
+                />
+              }
+              <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
+                  tableSortBy: store.sortBy(),
+                  colFieldName: 'created_at',
+                  tableSortDir: store.sortDir(),
+                  tableColumnLabel: 'Created at',
+                  }"
+              />
+              <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
+                  tableSortBy: store.sortBy(),
+                  colFieldName: 'title',
+                  tableSortDir: store.sortDir(),
+                  tableColumnLabel: 'Title',
+                  }"
+              />
+              <th>Tags</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (post of store.content(); track post.id) {
+                <tr class="hover-highlight">
+                  @if (isAdmin()) {
+                    <td>{{ post.author || '—' }}</td>
+                  }
+                  <td>{{ post.created_at | date: 'dd.MM.yyyy' }}</td>
+                  <td>
+                    <a
+                      tuiLink
+                      [routerLink]="['/admin/posts/edit']"
+                      [queryParams]="{ id: post.id }"
+                    >
+                      {{ post.title }}
+                    </a>
+                  </td>
+                  <td class="tags-cell">
+                    @for (tag of post.tags ?? []; track tag) {
+                      <span tuiBadge appearance="neutral">{{ tag }}</span>
+                    }
+                  </td>
+                  <td>
+                    <span [appearance]="postStatusMap[post.status].badgeAppearance" tuiBadge>
+                      {{ postStatusMap[post.status].label }}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      tuiIconButton
+                      appearance="flat"
+                      iconStart="@tui.menu"
+                      size="s"
+                      type="button"
+                      aria-label="Post actions"
+                    ></button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="isAdmin() ? 6 : 5" class="cell-when-table-empty">
+                    No posts found
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </tui-scrollbar>
+    }
+  </tui-elastic-container>
+
+  <tui-table-pagination
+    [items]="pageSizeOptions"
+    [page]="store.pageNumber()"
+    [size]="store.pageSize()"
+    [total]="store.total()"
+    (paginationChange)="onPagination($event)"
+  />
+</div>
+
+<ng-template #statusContent let-item>
+  {{ statusLabel(item) }}
+</ng-template>
+
+<ng-template
+  #sortingTableHeader
+  let-tableColumnLabel="tableColumnLabel"
+  let-tableSortBy="tableSortBy"
+  let-colFieldName="colFieldName"
+  let-tableSortDir="tableSortDir"
+>
+  <th
+    [aria-sort]="
+      tableSortBy === colFieldName
+        ? SortDirMap[identitySortOrder(tableSortDir)]?.ariaSort
+        : undefined
+    "
+  >
+    <div>
+      <button
+        type="button"
+        class="sort-button"
+        (click)="store.changeSortBy(colFieldName)"
+      >
+        <span>{{ tableColumnLabel }}</span>
+        @if (tableSortBy === colFieldName) {
+          <tui-icon
+            [icon]="SortDirMap[identitySortOrder(tableSortDir)]?.icon"
+            [style.block-size.px]="20"
+            [style.inline-size.px]="20"
+          />
+        }
+      </button>
+    </div>
+  </th>
+</ng-template>
