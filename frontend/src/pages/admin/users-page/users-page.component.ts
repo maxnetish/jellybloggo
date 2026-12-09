@@ -1,6 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, TemplateRef, ViewChild } from '@angular/core';
-import { TuiTable, TuiTablePagination, TuiTablePaginationEvent } from '@taiga-ui/addon-table';
+import { TuiTablePagination, TuiTablePaginationEvent } from '@taiga-ui/addon-table';
 import {
   TuiButton,
   TuiDialogContext,
@@ -9,6 +9,7 @@ import {
   TuiLabel,
   TuiLoader,
   TuiNotificationService,
+  TuiScrollbar,
   TuiTextfield,
 } from '@taiga-ui/core';
 import {
@@ -48,7 +49,7 @@ function escapeHtml(value: string): string {
     TuiInputDirective,
     TuiLabel,
     TuiLoader,
-    TuiTable,
+    TuiScrollbar,
     TuiTablePagination,
     TuiTextfield,
     UserRolesComponent,

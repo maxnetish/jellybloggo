@@ -1,3 +1,5 @@
+@import './../../../mixins';
+
 .users-page {
   display: flex;
   flex-direction: column;
@@ -36,9 +38,30 @@
 }
 
 .users-table {
-  width: 100%;
-  //min-width: 62rem;
-  table-layout: fixed;
+  @include app-table-fixed-compact();
+
+  // При table-layout: fixed min-width на колонках не работает,
+  // поэтому минимальная ширина задаётся контейнеру таблицы,
+  // а скролл даёт tui-scrollbar
+  min-width: 720px;
+
+  .hover-highlight {
+    td {
+      transition-property: background;
+      transition-duration: var(--tui-duration, 0.3s);
+      transition-timing-function: var(--tui-curve-productive-standard);
+      word-break: break-word;
+      hyphens: auto;
+    }
+
+    &:hover td {
+      background-color: var(--tui-background-base-alt);
+    }
+  }
+
+  .cell-when-table-empty {
+    text-align: center;
+  }
 }
 
 .sort-button {

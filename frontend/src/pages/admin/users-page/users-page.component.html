@@ -47,65 +47,69 @@
     @if (store.isLoading() && !store.content().length) {
       <tui-loader/>
     } @else {
-      <table class="users-table" tuiTable>
-        <colgroup>
-          <col/>
-          <col/>
-          <col/>
-          <col/>
-          <col [style.width.px]="54"/>
-        </colgroup>
-        <thead>
-        <tr>
-          <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
-              tableSortBy: store.sortBy(),
-              colFieldName: 'login',
-              tableSortDir: store.sortDir(),
-              tableColumnLabel: 'Login',
-              }"
-          />
-          <th tuiTh>Full name</th>
-          <th tuiTh>Roles</th>
-          <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
-              tableSortBy: store.sortBy(),
-              colFieldName: 'created_at',
-              tableSortDir: store.sortDir(),
-              tableColumnLabel: 'Created at',
-              }"
-          />
-          <th tuiTh></th>
-        </tr>
-        </thead>
-        <tbody tuiTbody>
-          @for (user of store.content(); track user.id) {
+      <tui-scrollbar>
+        <div class="users-table">
+          <table>
+            <colgroup>
+              <col/>
+              <col/>
+              <col/>
+              <col/>
+              <col [style.width.px]="54"/>
+            </colgroup>
+            <thead>
             <tr>
-              <td tuiTd>{{ user.login }}</td>
-              <td tuiTd>{{ user.full_name || '—' }}</td>
-              <td tuiTd>
-                <app-user-roles [user]="user" (rolesChange)="onRolesChange(user.login, $event)"/>
-              </td>
-              <td tuiTd>{{ user.created_at | date: 'dd.MM.yyyy' }}</td>
-              <td tuiTd>
-                <button
-                  appearance="flat-destructive"
-                  iconStart="@tui.user-x"
-                  size="s"
-                  tuiIconButton
-                  type="button"
-                  title="Delete user"
-                  (click)="onDelete(user.login)"
-                >
-                  Delete user
-                </button>
-              </td>
+              <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
+                  tableSortBy: store.sortBy(),
+                  colFieldName: 'login',
+                  tableSortDir: store.sortDir(),
+                  tableColumnLabel: 'Login',
+                  }"
+              />
+              <th>Full name</th>
+              <th>Roles</th>
+              <ng-container [ngTemplateOutlet]="sortingTableHeader" [ngTemplateOutletContext]="{
+                  tableSortBy: store.sortBy(),
+                  colFieldName: 'created_at',
+                  tableSortDir: store.sortDir(),
+                  tableColumnLabel: 'Created at',
+                  }"
+              />
+              <th></th>
             </tr>
-          } @empty {
-            <tr>
-              <td [colSpan]="5" tuiTd>No users found</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              @for (user of store.content(); track user.id) {
+                <tr class="hover-highlight">
+                  <td>{{ user.login }}</td>
+                  <td>{{ user.full_name || '—' }}</td>
+                  <td>
+                    <app-user-roles [user]="user" (rolesChange)="onRolesChange(user.login, $event)"/>
+                  </td>
+                  <td>{{ user.created_at | date: 'dd.MM.yyyy' }}</td>
+                  <td>
+                    <button
+                      appearance="flat-destructive"
+                      iconStart="@tui.user-x"
+                      size="s"
+                      tuiIconButton
+                      type="button"
+                      title="Delete user"
+                      (click)="onDelete(user.login)"
+                    >
+                      Delete user
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td [colSpan]="5" class="cell-when-table-empty">No users found</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </tui-scrollbar>
     }
   </tui-elastic-container>
 
@@ -140,17 +144,15 @@
   let-tableSortBy="tableSortBy"
   let-colFieldName="colFieldName"
   let-tableSortDir="tableSortDir"
-  let-alignRight="alignRight"
 >
   <th
-    tuiTh
     [aria-sort]="
       tableSortBy === colFieldName
         ? SortDirMap[identitySortOrder(tableSortDir)]?.ariaSort
         : undefined
     "
   >
-    <div [class.justify-end]="alignRight">
+    <div>
       <button
         type="button"
         class="sort-button"
