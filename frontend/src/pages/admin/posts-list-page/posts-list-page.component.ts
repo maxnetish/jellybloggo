@@ -25,6 +25,7 @@ import {
   createPostsFilterForm,
   postsFilterFormToCriteria,
 } from './posts-list-page-filter.form';
+import { PostActionsMenuComponent } from './post-actions-menu.component';
 import { PostsStore } from './posts.store';
 
 @Component({
@@ -50,6 +51,7 @@ import { PostsStore } from './posts.store';
     TuiBadge,
     FormRoot,
     FormField,
+    PostActionsMenuComponent,
   ],
   templateUrl: './posts-list-page.component.html',
   styleUrl: './posts-list-page.component.scss',

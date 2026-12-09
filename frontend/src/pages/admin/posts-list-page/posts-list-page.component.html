@@ -136,14 +136,7 @@
                     </span>
                   </td>
                   <td>
-                    <button
-                      tuiIconButton
-                      appearance="flat"
-                      iconStart="@tui.menu"
-                      size="s"
-                      type="button"
-                      aria-label="Post actions"
-                    ></button>
+                    <app-post-actions-menu [post]="post"/>
                   </td>
                 </tr>
               } @empty {

@@ -1,0 +1,137 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideTaiga, TuiRoot } from '@taiga-ui/core';
+import { PostSummary } from '../../../common/posts/model/post-summary';
+import { PostActionsMenuComponent } from './post-actions-menu.component';
+
+function post(overrides: Partial<PostSummary> = {}): PostSummary {
+  return {
+    id: '1',
+    author: 'alice',
+    title: 'Hello world',
+    status: 'draft',
+    visibility: 'private',
+    tags: [],
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    ...overrides,
+  };
+}
+
+@Component({
+  imports: [TuiRoot, PostActionsMenuComponent],
+  template: `
+    <tui-root>
+      <app-post-actions-menu [post]="current" />
+    </tui-root>
+  `,
+})
+class Host {
+  current: PostSummary = post();
+}
+
+describe('PostActionsMenuComponent', () => {
+  let fixture: ComponentFixture<Host>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Host],
+      providers: [provideTaiga()],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+  });
+
+  function trigger(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector('app-post-actions-menu > button');
+  }
+
+  async function openMenu(): Promise<void> {
+    trigger().click();
+    await fixture.whenStable();
+  }
+
+  function menuItem(label: string): HTMLButtonElement | null {
+    return (
+      Array.from(document.querySelectorAll<HTMLButtonElement>('button[tuiButton]')).find(
+        (button) => button.textContent?.trim() === label,
+      ) ?? null
+    );
+  }
+
+  function radio(value: string): HTMLInputElement | null {
+    return (
+      Array.from(document.querySelectorAll<HTMLInputElement>('input[tuiRadio]')).find(
+        (input) => input.value === value,
+      ) ?? null
+    );
+  }
+
+  it('renders the trigger button', () => {
+    expect(trigger()?.getAttribute('aria-label')).toBe('Post actions');
+  });
+
+  it('does not render the data list empty state', async () => {
+    await openMenu();
+
+    expect(document.body.textContent).not.toContain('Nothing found');
+  });
+
+  it('shows Publish for a draft post', async () => {
+    await openMenu();
+
+    expect(menuItem('Publish')).toBeTruthy();
+    expect(menuItem('Unpublish')).toBeNull();
+  });
+
+  it('shows Unpublish for a published post', async () => {
+    fixture.componentInstance.current = post({ status: 'published' });
+    fixture.detectChanges();
+
+    await openMenu();
+
+    expect(menuItem('Unpublish')).toBeTruthy();
+    expect(menuItem('Publish')).toBeNull();
+  });
+
+  it('pre-selects the radio matching the post visibility', async () => {
+    fixture.componentInstance.current = post({ visibility: 'registered' });
+    fixture.detectChanges();
+
+    await openMenu();
+
+    expect(radio('public')?.checked).toBe(false);
+    expect(radio('registered')?.checked).toBe(true);
+    expect(radio('private')?.checked).toBe(false);
+  });
+
+  it('updates the local selection on radio click', async () => {
+    await openMenu();
+
+    radio('public')?.click();
+    await fixture.whenStable();
+
+    expect(radio('public')?.checked).toBe(true);
+    expect(radio('private')?.checked).toBe(false);
+  });
+
+  it('resets the selection to the post visibility on each open', async () => {
+    await openMenu();
+    radio('public')?.click();
+    await fixture.whenStable();
+
+    trigger().click();
+    await fixture.whenStable(); // close
+
+    await openMenu();
+
+    expect(radio('private')?.checked).toBe(true);
+    expect(radio('public')?.checked).toBe(false);
+  });
+});
