@@ -65,6 +65,7 @@
               <col [style.width.px]="140"/>
               <col/>
               <col/>
+              <col [style.width.px]="190"/>
               <col [style.width.px]="120"/>
               <col [style.width.px]="48"/>
             </colgroup>
@@ -94,6 +95,7 @@
                   }"
               />
               <th>Tags</th>
+              <th>Visibility</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -120,6 +122,15 @@
                     }
                   </td>
                   <td>
+                    <span
+                      [appearance]="postVisibilityMap[post.visibility].badgeAppearance"
+                      [iconStart]="postVisibilityMap[post.visibility].iconStart"
+                      tuiBadge
+                    >
+                      {{ postVisibilityMap[post.visibility].label }}
+                    </span>
+                  </td>
+                  <td>
                     <span [appearance]="postStatusMap[post.status].badgeAppearance" tuiBadge>
                       {{ postStatusMap[post.status].label }}
                     </span>
@@ -137,7 +148,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td [attr.colspan]="isAdmin() ? 6 : 5" class="cell-when-table-empty">
+                  <td [attr.colspan]="isAdmin() ? 7 : 6" class="cell-when-table-empty">
                     No posts found
                   </td>
                 </tr>

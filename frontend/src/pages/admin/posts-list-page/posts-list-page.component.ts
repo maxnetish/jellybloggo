@@ -19,7 +19,7 @@ import { TuiElasticContainer, TuiSearch } from '@taiga-ui/layout';
 import { AuthService } from '../../../common/auth/auth.service';
 import { Role } from '../../../common/auth/model/user-role';
 import { SortDir, SortDirMap } from '../../../common/api/sort-dir';
-import { PostStatus, postStatusMap } from '../../../common/posts/model/post-response';
+import { PostStatus, postStatusMap, postVisibilityMap } from '../../../common/posts/model/post-response';
 import {
   applyCriteriaToPostsFilterForm,
   createPostsFilterForm,
@@ -72,6 +72,8 @@ export class PostsListPageComponent {
   protected readonly statusOptions = Object.keys(postStatusMap) as PostStatus[];
 
   protected readonly postStatusMap = postStatusMap;
+
+  protected readonly postVisibilityMap = postVisibilityMap;
 
   /** Подпись статуса для опций tui-filter (item приходит как any из шаблона). */
   protected statusLabel(status: PostStatus): string {

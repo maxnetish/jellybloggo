@@ -106,6 +106,21 @@ describe('PostsListPageComponent', () => {
     expect(statusBadge).toBeTruthy();
   });
 
+  it('renders the visibility badge with icon and mapped label', async () => {
+    const fixture = await setup([Role.admin]);
+    const badges = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[tuibadge]'),
+    );
+    // фикстура: visibility 'private' → neutral + lock-keyhole + 'For me'
+    const visibilityBadge = badges.find((b) => b.textContent?.trim() === 'For me');
+    expect(visibilityBadge).toBeTruthy();
+    // TuiWithIcons резолвит иконку в CSS-переменную --t-icon-start
+    expect((visibilityBadge as HTMLElement).style.getPropertyValue('--t-icon-start')).toContain(
+      'lock-keyhole',
+    );
+    expect(visibilityBadge?.getAttribute('data-appearance')).toBe('neutral');
+  });
+
   it('renders tags as badges', async () => {
     const fixture = await setup([Role.admin]);
     const badges = Array.from(
