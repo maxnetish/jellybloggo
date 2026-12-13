@@ -19,6 +19,7 @@ type PostRepository interface {
 	SetPostTags(ctx context.Context, postID string, tags []string) error
 	GetTagsByPostID(ctx context.Context, postID string) ([]string, error)
 	List(ctx context.Context, params ListParams) ([]*Post, int, error)
+	TagCounts(ctx context.Context, viewerOwnerID string, limit int) ([]TagCount, error)
 }
 
 type postRepository struct {
@@ -355,4 +356,57 @@ func (r *postRepository) GetTagsByPostID(ctx context.Context, postID string) ([]
 	}
 
 	return tags, rows.Err()
+}
+
+// visibilityPredicate возвращает SQL-предикат видимости публикаций для
+// просмотрщика с ownerID. Пустая строка означает анонимного просмотрщика:
+// ему видны только публичные публикации. Авторизованному дополнительно
+// видны registered и private публикации его собственного владения.
+// Предикат переиспользуется во всех запросах к «открытой части» API.
+func visibilityPredicate(ownerID string) (string, []interface{}) {
+	if ownerID == "" {
+		return "p.visibility = 'public'", nil
+	}
+	return "(p.visibility = 'public' OR (p.owner_id = ? AND p.visibility IN ('registered', 'private')))",
+		[]interface{}{ownerID}
+}
+
+// TagCounts возвращает теги публикаций, сгруппированные по количеству
+// использований, без учёта регистра (группирующий ключ — unicode_lower,
+// кастомная функция из internal/database, покрывающая и кириллицу).
+// viewerOwnerID определяет, чьи private/registered публикации включаются
+// в агрегацию (пустая строка — аноним). Отображаемое имя тега — минимальное
+// по алфавиту из вариантов одного регистра-ключа, детерминированно.
+// Результат отсортирован по count DESC, при равенстве — по имени тега ASC.
+func (r *postRepository) TagCounts(ctx context.Context, viewerOwnerID string, limit int) ([]TagCount, error) {
+	visClause, args := visibilityPredicate(viewerOwnerID)
+
+	query := fmt.Sprintf(
+		`SELECT MIN(pt.tag_name) AS tag, COUNT(*) AS cnt
+		 FROM post_tags pt
+		 JOIN posts p ON p.id = pt.post_id
+		 WHERE p.status = 'published' AND %s
+		 GROUP BY unicode_lower(pt.tag_name)
+		 ORDER BY cnt DESC, tag ASC
+		 LIMIT ?`,
+		visClause,
+	)
+	args = append(args, limit)
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query tag counts: %w", err)
+	}
+	defer rows.Close()
+
+	counts := []TagCount{}
+	for rows.Next() {
+		var tc TagCount
+		if err := rows.Scan(&tc.Tag, &tc.Count); err != nil {
+			return nil, fmt.Errorf("failed to scan tag count: %w", err)
+		}
+		counts = append(counts, tc)
+	}
+
+	return counts, rows.Err()
 }

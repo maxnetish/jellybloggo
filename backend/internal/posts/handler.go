@@ -220,6 +220,42 @@ func (h *PostHandler) UpsertPost(w http.ResponseWriter, r *http.Request) {
 	validation.RespondJSON(w, http.StatusCreated, PostToResponse(created))
 }
 
+// GetTagCounts returns tags of visible posts aggregated by usage count.
+// @Summary Get tag usage counts
+// @Description Returns tags of posts grouped by number of usages, case-insensitively
+// («Cool» and «cOOl» are one tag). Anonymous users see counts over published public posts;
+// authenticated users additionally see counts over their own registered and private posts.
+// Sorted by count descending, then by tag name ascending.
+// @Tags posts
+// @Produce json
+// @Param limit query int false "Maximum number of tags to return" default(100)
+// @Success 200 {array} TagCount "Tag usage counts"
+// @Failure 500 {object} validation.ErrorResponse "Internal server error"
+// @Router /api/posts/tags [get]
+func (h *PostHandler) GetTagCounts(w http.ResponseWriter, r *http.Request) {
+	// Прозрачный middleware ставит userID в контекст только при валидном токене;
+	// для анонима значение отсутствует — это нормальный сценарий, не ошибка.
+	userID, _ := r.Context().Value("userID").(string)
+
+	limit := 100
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			limit = n
+		}
+	}
+
+	counts, err := h.postRepo.TagCounts(r.Context(), userID, limit)
+	if err != nil {
+		validation.RespondJSON(w, http.StatusInternalServerError, validation.ErrorResponse{
+			Error: "internal error",
+			Code:  "INTERNAL_ERROR",
+		})
+		return
+	}
+
+	validation.RespondJSON(w, http.StatusOK, counts)
+}
+
 // ListPosts returns a paginated, filterable list of posts.
 // @Summary List all posts (admin) or own posts (author)
 // @Description Returns paginated list of posts. Admin sees all posts, author sees only own posts.

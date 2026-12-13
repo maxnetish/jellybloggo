@@ -10,6 +10,9 @@ func NewRouter(postRepo PostRepository, userRepo users.UserRepository) *chi.Mux 
 	h := NewPostHandler(postRepo, userRepo)
 	r.Post("/", h.UpsertPost)
 	r.Get("/", h.ListPosts)
+	// Статический /tags регистрируем до /{id}: chi отдаёт приоритет статике,
+	// но явный порядок читается лучше.
+	r.Get("/tags", h.GetTagCounts)
 	r.Get("/{id}", h.GetPost)
 	r.Patch("/{id}/visibility", h.UpdatePostVisibility)
 	r.Patch("/{id}/status", h.UpdatePostStatus)

@@ -342,6 +342,16 @@ definitions:
         description: 'Visibility — видимость: public, registered или private.'
         type: string
     type: object
+  posts.TagCount:
+    properties:
+      count:
+        description: Count — количество публикаций с этим тегом, видимых текущему
+          пользователю.
+        type: integer
+      tag:
+        description: Tag — имя тега.
+        type: string
+    type: object
   posts.UpdateStatusRequest:
     properties:
       status:
@@ -1036,6 +1046,31 @@ paths:
       security:
       - BearerAuth: []
       summary: Change post visibility
+      tags:
+      - posts
+  /api/posts/tags:
+    get:
+      description: Returns tags of posts grouped by number of usages, case-insensitively
+      parameters:
+      - default: 100
+        description: Maximum number of tags to return
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Tag usage counts
+          schema:
+            items:
+              $ref: '#/definitions/posts.TagCount'
+            type: array
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+      summary: Get tag usage counts
       tags:
       - posts
   /api/s3-configs:

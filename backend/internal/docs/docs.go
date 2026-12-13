@@ -637,6 +637,44 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/posts/tags": {
+            "get": {
+                "description": "Returns tags of posts grouped by number of usages, case-insensitively",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Get tag usage counts",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 100,
+                        "description": "Maximum number of tags to return",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tag usage counts",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/posts.TagCount"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/posts/{id}": {
             "get": {
                 "security": [
@@ -1616,6 +1654,19 @@ const docTemplate = `{
                 },
                 "visibility": {
                     "description": "Visibility — видимость: public, registered или private.",
+                    "type": "string"
+                }
+            }
+        },
+        "posts.TagCount": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "description": "Count — количество публикаций с этим тегом, видимых текущему пользователю.",
+                    "type": "integer"
+                },
+                "tag": {
+                    "description": "Tag — имя тега.",
                     "type": "string"
                 }
             }

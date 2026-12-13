@@ -2,6 +2,7 @@ package database
 
 import (
 	"database/sql"
+	"database/sql/driver"
 	"embed"
 	"fmt"
 	"log"
@@ -9,16 +10,36 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
-	_ "modernc.org/sqlite"
+	sqlite "modernc.org/sqlite"
 )
 
 //go:embed migrations/*.up.sql
 var migrationsFS embed.FS
 
+// registerUnicodeLowerOnce ensures the unicode_lower SQL function is
+// registered exactly once per process, before any connection is opened.
+// The built-in SQLite LOWER() only folds ASCII characters, so Cyrillic (and
+// other non-ASCII) tags like «Кул»/«КУЛ» would not be grouped together.
+// This Go-backed function uses strings.ToLower for full Unicode support.
+var registerUnicodeLowerOnce sync.Once
+
+func registerUnicodeLower() {
+	registerUnicodeLowerOnce.Do(func() {
+		sqlite.MustRegisterDeterministicScalarFunction("unicode_lower", 1,
+			func(ctx *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+				s, _ := args[0].(string)
+				return strings.ToLower(s), nil
+			})
+	})
+}
+
 // New creates a new database connection and runs all pending migrations.
 // The dsn parameter should be a path to the SQLite database file.
 func New(dsn string) (*sql.DB, error) {
+	registerUnicodeLower()
+
 	dir := filepath.Dir(dsn)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create data directory: %w", err)
@@ -51,6 +72,8 @@ func New(dsn string) (*sql.DB, error) {
 //
 // The caller is responsible for closing the returned *sql.DB (e.g. via t.Cleanup).
 func NewInMemory() (*sql.DB, error) {
+	registerUnicodeLower()
+
 	db, err := sql.Open("sqlite", ":memory:?_foreign_keys=on")
 	if err != nil {
 		return nil, fmt.Errorf("failed to open in-memory db: %w", err)

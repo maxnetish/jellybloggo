@@ -214,6 +214,17 @@ type ListParams struct {
 	PerPage      int
 }
 
+// TagCount — агрегированный тег и количество использований для GET /api/posts/tags.
+// Теги группируются без учёта регистра («Cool» и «cOOl» — один тег); в поле Tag
+// возвращается одно из написаний, выбранное детерминированно (минимальное по алфавиту).
+type TagCount struct {
+	// Tag — имя тега.
+	Tag string `json:"tag"`
+
+	// Count — количество публикаций с этим тегом, видимых текущему пользователю.
+	Count int `json:"count"`
+}
+
 func PostToResponse(p *Post) PostResponse {
 	return PostResponse{
 		ID:           p.ID,
