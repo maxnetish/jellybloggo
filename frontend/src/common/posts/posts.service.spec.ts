@@ -86,4 +86,15 @@ describe('PostsService', () => {
 
     req.flush({ id: '42', status: 'published' } as PostResponse);
   });
+
+  it('updateVisibility sends PATCH to /posts/{id}/visibility with the new visibility', () => {
+    service.updateVisibility({ id: '42', request: { visibility: 'registered' } }).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/posts/42/visibility`);
+
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ visibility: 'registered' });
+
+    req.flush({ id: '42', visibility: 'registered' } as PostResponse);
+  });
 });

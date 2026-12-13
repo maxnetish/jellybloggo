@@ -34,13 +34,15 @@ class Host {
 describe('PostActionsMenuComponent', () => {
   let fixture: ComponentFixture<Host>;
   let updateStatus: ReturnType<typeof vi.fn>;
+  let updateVisibility: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     updateStatus = vi.fn();
+    updateVisibility = vi.fn();
 
     await TestBed.configureTestingModule({
       imports: [Host],
-      providers: [provideTaiga(), { provide: PostsStore, useValue: { updateStatus } }],
+      providers: [provideTaiga(), { provide: PostsStore, useValue: { updateStatus, updateVisibility } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Host);
@@ -115,23 +117,10 @@ describe('PostActionsMenuComponent', () => {
     expect(radio('private')?.checked).toBe(false);
   });
 
-  it('updates the local selection on radio click', async () => {
-    await openMenu();
-
-    radio('public')?.click();
-    await fixture.whenStable();
-
-    expect(radio('public')?.checked).toBe(true);
-    expect(radio('private')?.checked).toBe(false);
-  });
-
   it('resets the selection to the post visibility on each open', async () => {
     await openMenu();
     radio('public')?.click();
-    await fixture.whenStable();
-
-    trigger().click();
-    await fixture.whenStable(); // close
+    await fixture.whenStable(); // request fires, menu closes itself
 
     await openMenu();
 
@@ -159,5 +148,25 @@ describe('PostActionsMenuComponent', () => {
 
     expect(updateStatus).toHaveBeenCalledWith({ id: '1', status: 'draft' });
     expect(menuItem('Unpublish')).toBeNull();
+  });
+
+  it('does not request visibility on render or programmatic post changes', async () => {
+    // Initial render already happened in beforeEach
+    fixture.componentInstance.current = post({ visibility: 'registered' });
+    fixture.detectChanges();
+    await openMenu();
+    await fixture.whenStable();
+
+    expect(updateVisibility).not.toHaveBeenCalled();
+  });
+
+  it('updates visibility on radio click and closes the menu', async () => {
+    await openMenu();
+
+    radio('public')?.click();
+    await fixture.whenStable();
+
+    expect(updateVisibility).toHaveBeenCalledWith({ id: '1', visibility: 'public' });
+    expect(radio('public')).toBeNull(); // menu is closed
   });
 });

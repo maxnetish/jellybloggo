@@ -49,17 +49,19 @@ const response: PaginatedResponse<PostSummary> = {
 describe('PostsStore', () => {
   let getPosts: ReturnType<typeof vi.fn>;
   let updateStatus: ReturnType<typeof vi.fn>;
+  let updateVisibility: ReturnType<typeof vi.fn>;
   let open: ReturnType<typeof vi.fn>;
 
   function createStore() {
     getPosts = vi.fn(() => of(response));
     updateStatus = vi.fn(() => of(postResponse('1')));
+    updateVisibility = vi.fn(() => of(postResponse('1')));
     open = vi.fn(() => of(undefined));
 
     TestBed.configureTestingModule({
       providers: [
         PostsStore,
-        { provide: PostsService, useValue: { getPosts, updateStatus } },
+        { provide: PostsService, useValue: { getPosts, updateStatus, updateVisibility } },
         { provide: TuiNotificationService, useValue: { open } },
       ],
     });
@@ -162,6 +164,37 @@ describe('PostsStore', () => {
     updateStatus.mockReturnValue(throwError(() => new Error('boom')));
 
     store.updateStatus({ id: '1', status: 'published' });
+
+    expect(open).toHaveBeenCalled();
+    expect(store.content()).toEqual([post('1')]);
+  });
+
+  it('updateVisibility updates the matching row on success', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    updateVisibility.mockReturnValue(
+      of(postResponse('1', { visibility: 'public', updated_at: '2026-02-01T00:00:00Z' })),
+    );
+
+    store.updateVisibility({ id: '1', visibility: 'public' });
+
+    expect(updateVisibility).toHaveBeenCalledWith({
+      id: '1',
+      request: { visibility: 'public' },
+    });
+    expect(store.content()).toEqual([
+      { ...post('1'), visibility: 'public', updated_at: '2026-02-01T00:00:00Z' },
+    ]);
+  });
+
+  it('updateVisibility shows a notification on error', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    updateVisibility.mockReturnValue(throwError(() => new Error('boom')));
+
+    store.updateVisibility({ id: '1', visibility: 'public' });
 
     expect(open).toHaveBeenCalled();
     expect(store.content()).toEqual([post('1')]);

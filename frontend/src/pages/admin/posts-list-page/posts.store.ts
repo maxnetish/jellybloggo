@@ -15,7 +15,7 @@ import { PaginatedResponse } from '../../../common/api/paginated-response';
 import { Paged } from '../../../common/api/paged';
 import { SortDir } from '../../../common/api/sort-dir';
 import { PostSummary } from '../../../common/posts/model/post-summary';
-import { PostStatus } from '../../../common/posts/model/post-response';
+import { PostStatus, PostVisibility } from '../../../common/posts/model/post-response';
 import { PostsRequest } from '../../../common/posts/model/posts-request';
 import { PostsSortKeys } from '../../../common/posts/model/posts-sort-keys';
 import { PostsService } from '../../../common/posts/posts.service';
@@ -165,6 +165,43 @@ export const PostsStore = signalStore(
           )
           .subscribe();
       }),
+      /** Смена видимости публикации; в случае успеха обновляет строку в списке. */
+      updateVisibility: signalMethod<{ id: string; visibility: PostVisibility }>(
+        ({ id, visibility }) => {
+          postsService
+            .updateVisibility({ id, request: { visibility } })
+            .pipe(
+              tap((post) => {
+                patchState(store, (state) => {
+                  const posts = state.posts;
+                  if (!posts) {
+                    throw new Error('Missing posts in store');
+                  }
+                  return {
+                    posts: {
+                      ...posts,
+                      content: posts.content.map((item) => {
+                        if (item.id === post.id) {
+                          return {
+                            ...item,
+                            visibility: post.visibility,
+                            updated_at: post.updated_at,
+                          };
+                        }
+                        return item;
+                      })
+                    },
+                  };
+                });
+              }),
+              catchError((error: unknown) => {
+                onError(error, 'Error updating post visibility');
+                return of(undefined);
+              }),
+            )
+            .subscribe();
+        },
+      ),
     };
   }),
 );

@@ -11,6 +11,7 @@ import { PostSummary } from './model/post-summary';
 import { PostsRequest } from './model/posts-request';
 import { PostsSortKeys } from './model/posts-sort-keys';
 import { UpdateStatusRequest } from './model/update-status-request';
+import { UpdateVisibilityRequest } from './model/update-visibility-request';
 
 /** Сервис для работы с публикациями через /api/posts. */
 @Injectable({
@@ -81,5 +82,21 @@ export class PostsService {
     request: UpdateStatusRequest;
   }): Observable<PostResponse> {
     return this.http.patch<PostResponse>(`${this.baseUrl}/${id}/status`, request);
+  }
+
+  /**
+   * Смена видимости публикации.
+   *
+   * @see backend/internal/posts/handler.go — метод UpdatePostVisibility
+   * @see PATCH /api/posts/{id}/visibility
+   */
+  updateVisibility({
+    id,
+    request,
+  }: {
+    id: string;
+    request: UpdateVisibilityRequest;
+  }): Observable<PostResponse> {
+    return this.http.patch<PostResponse>(`${this.baseUrl}/${id}/visibility`, request);
   }
 }

@@ -9,18 +9,19 @@ import { PostsStore } from './posts.store';
 let nextMenuId = 0;
 
 /**
- * Бургер-менед строки публикаций: публикация/снятие публикации
- * (через PostsStore) и выбор видимости. Видимость пока не сохраняется —
- * меню хранит только локальное состояние выбора.
+ * Бургер-менед строки публикаций: публикация/снятие публикации и смена
+ * видимости — оба действия уходят через PostsStore.
  *
  * Контент — произвольный (кнопки + радиогруппа), поэтому обычный контейнер,
  * а не `tui-data-list`: последний рассчитан на список опций (`tuiOption`) и
  * показывает empty-state «Nothing found», когда опций нет.
  *
- * У radio-кнопок `[value]`/`[name]` перехватываются `RadioControlValueAccessor`
- * (Angular forms) при наличии ngModel, поэтому DOM-атрибуты дублируются
- * `[attr.value]`/`[attr.name]`: без них браузер не группирует радиокнопки
- * и не знает их value.
+ * Радиокнопки работают через ngModel: TuiRadioComponent сам себя дизейблит
+ * (`host: {'[disabled]': '!control'}`) без NgControl. Сценарий смены видимости
+ * initiated только из `(ngModelChange)` — он эмитится исключительно на
+ * пользовательский клик; программный set сигнала идёт через writeValue и
+ * ngModelChange не эмитит. DOM-атрибуты дублируются `[attr.value]`/
+ * `[attr.name]`: без них браузер не группирует радиокнопки и не знает их value.
  */
 @Component({
   selector: 'app-post-actions-menu',
@@ -73,7 +74,7 @@ let nextMenuId = 0;
               [value]="option"
               [attr.value]="option"
               [ngModel]="visibility()"
-              (ngModelChange)="visibility.set($event)"
+              (ngModelChange)="onVisibilityChange(option)"
             />
             {{ postVisibilityMap[option].label }}
           </label>
@@ -114,9 +115,10 @@ export class PostActionsMenuComponent {
   protected readonly open = signal(false);
 
   /**
-   * Видимость следует за постом, но может быть изменена локально (ngModel).
-   * Инициализация из поста — до рендера контента дропдауна, поэтому начальное
-   * состояние всегда верно; при закрытии локальный выбор сбрасывается.
+   * Видимость следует за постом, но может быть изменена локально выбором
+   * пользователя. Инициализация из поста — до рендера контента дропдауна,
+   * поэтому начальное состояние всегда верно; при закрытии локальный выбор
+   * сбрасывается (в т.ч. откат неудачного запроса).
    */
   protected readonly visibility = linkedSignal<PostVisibility>(() => this.post().visibility);
 
@@ -131,6 +133,16 @@ export class PostActionsMenuComponent {
   /** Отправляет смену статуса через стор и закрывает меню; результат отразится в строке списка. */
   protected onStatusChange(status: PostStatus): void {
     this.postsStore.updateStatus({ id: this.post().id, status });
+    this.open.set(false);
+  }
+
+  /**
+   * Срабатывает только на пользовательский клик (`ngModelChange` не эмитит
+   * программный writeValue); отправляет смену видимости через стор и закрывает меню.
+   */
+  protected onVisibilityChange(option: PostVisibility): void {
+    this.visibility.set(option);
+    this.postsStore.updateVisibility({ id: this.post().id, visibility: option });
     this.open.set(false);
   }
 }
