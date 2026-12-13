@@ -103,6 +103,7 @@ func main() {
 		r.Use(auth.TransparentRefreshMiddleware(authService))
 		r.Mount("/api/users", users.NewRouter(userRepo))
 		r.Mount("/api/posts", posts.NewRouter(postRepo, userRepo))
+		r.Mount("/api/public/posts", posts.NewPublicRouter(postRepo))
 		r.Mount("/api/s3-configs", s3config.NewRouter(s3ConfigHandler))
 	})
 

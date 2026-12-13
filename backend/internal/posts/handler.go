@@ -2,14 +2,11 @@ package posts
 
 import (
 	"errors"
-	"math"
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/maxnetish/jellybloggo/internal/pagination"
 	"github.com/maxnetish/jellybloggo/internal/users"
 	"github.com/maxnetish/jellybloggo/internal/validation"
 )
@@ -226,12 +223,12 @@ func (h *PostHandler) UpsertPost(w http.ResponseWriter, r *http.Request) {
 // («Cool» and «cOOl» are one tag). Anonymous users see counts over published public posts;
 // authenticated users additionally see counts over their own registered and private posts.
 // Sorted by count descending, then by tag name ascending.
-// @Tags posts
+// @Tags public
 // @Produce json
 // @Param limit query int false "Maximum number of tags to return" default(100)
 // @Success 200 {array} TagCount "Tag usage counts"
 // @Failure 500 {object} validation.ErrorResponse "Internal server error"
-// @Router /api/posts/tags [get]
+// @Router /api/public/posts/tags [get]
 func (h *PostHandler) GetTagCounts(w http.ResponseWriter, r *http.Request) {
 	// Прозрачный middleware ставит userID в контекст только при валидном токене;
 	// для анонима значение отсутствует — это нормальный сценарий, не ошибка.
@@ -311,120 +308,23 @@ func (h *PostHandler) ListPosts(w http.ResponseWriter, r *http.Request) {
 
 	q := r.URL.Query()
 
-	search := strings.TrimSpace(q.Get("search"))
-	if len(search) > 100 {
-		validation.RespondJSON(w, http.StatusBadRequest, validation.ErrorResponse{
-			Error: "Validation failed",
-			Code:  "VALIDATION_ERROR",
-			Details: []validation.FieldError{
-				{Field: "search", Tag: "max", Message: "search query too long"},
-			},
-		})
+	parsed, fe := parseListQuery(q, adminSortFields, true)
+	if fe != nil {
+		respondFieldValidation(w, *fe)
 		return
-	}
-
-	statusValues := q["status"]
-	for _, s := range statusValues {
-		if s != "draft" && s != "published" {
-			validation.RespondJSON(w, http.StatusBadRequest, validation.ErrorResponse{
-				Error: "Validation failed",
-				Code:  "VALIDATION_ERROR",
-				Details: []validation.FieldError{
-					{Field: "status", Tag: "oneof", Value: s, Message: "status must be draft or published"},
-				},
-			})
-			return
-		}
-	}
-
-	var createdAtFrom *time.Time
-	if v := strings.TrimSpace(q.Get("created_at_from")); v != "" {
-		t, err := time.Parse("2006-01-02", v)
-		if err != nil {
-			validation.RespondJSON(w, http.StatusBadRequest, validation.ErrorResponse{
-				Error: "Validation failed",
-				Code:  "VALIDATION_ERROR",
-				Details: []validation.FieldError{
-					{Field: "created_at_from", Tag: "date", Value: v, Message: "created_at_from must be YYYY-MM-DD"},
-				},
-			})
-			return
-		}
-		createdAtFrom = &t
-	}
-
-	var createdAtTo *time.Time
-	if v := strings.TrimSpace(q.Get("created_at_to")); v != "" {
-		t, err := time.Parse("2006-01-02", v)
-		if err != nil {
-			validation.RespondJSON(w, http.StatusBadRequest, validation.ErrorResponse{
-				Error: "Validation failed",
-				Code:  "VALIDATION_ERROR",
-				Details: []validation.FieldError{
-					{Field: "created_at_to", Tag: "date", Value: v, Message: "created_at_to must be YYYY-MM-DD"},
-				},
-			})
-			return
-		}
-		createdAtTo = &t
-	}
-
-	sortBy := q.Get("sort_by")
-	if sortBy == "" {
-		sortBy = "created_at"
-	}
-	switch sortBy {
-	case "created_at", "updated_at", "author", "status", "title":
-	default:
-		validation.RespondJSON(w, http.StatusBadRequest, validation.ErrorResponse{
-			Error: "Validation failed",
-			Code:  "VALIDATION_ERROR",
-			Details: []validation.FieldError{
-				{Field: "sort_by", Tag: "oneof", Value: sortBy, Message: "sort_by must be one of: created_at, updated_at, author, status, title"},
-			},
-		})
-		return
-	}
-
-	sortDir := q.Get("sort_dir")
-	if sortDir == "" {
-		sortDir = "desc"
-	}
-	if sortDir != "asc" && sortDir != "desc" {
-		validation.RespondJSON(w, http.StatusBadRequest, validation.ErrorResponse{
-			Error: "Validation failed",
-			Code:  "VALIDATION_ERROR",
-			Details: []validation.FieldError{
-				{Field: "sort_dir", Tag: "oneof", Value: sortDir, Message: "sort_dir must be asc or desc"},
-			},
-		})
-		return
-	}
-
-	page, _ := strconv.Atoi(q.Get("page"))
-	if page < 1 {
-		page = 1
-	}
-
-	perPage, _ := strconv.Atoi(q.Get("per_page"))
-	if perPage < 1 {
-		perPage = 10
-	}
-	if perPage > 100 {
-		perPage = 100
 	}
 
 	params := ListParams{
-		Search:        search,
-		Tags:          q["tags"],
-		Status:        statusValues,
-		CreatedAtFrom: createdAtFrom,
-		CreatedAtTo:   createdAtTo,
+		Search:        parsed.Search,
+		Tags:          parsed.Tags,
+		Status:        parsed.Status,
+		CreatedAtFrom: parsed.CreatedAtFrom,
+		CreatedAtTo:   parsed.CreatedAtTo,
 		OwnerID:       ownerID,
-		SortBy:        sortBy,
-		SortDir:       sortDir,
-		Page:          page,
-		PerPage:       perPage,
+		SortBy:        parsed.SortBy,
+		SortDir:       parsed.SortDir,
+		Page:          parsed.Page,
+		PerPage:       parsed.PerPage,
 	}
 
 	posts, total, err := h.postRepo.List(r.Context(), params)
@@ -436,24 +336,64 @@ func (h *PostHandler) ListPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	totalPages := int(math.Ceil(float64(total) / float64(perPage)))
+	respondPostList(w, posts, total, parsed.Page, parsed.PerPage, parsed.SortBy, parsed.SortDir)
+}
 
-	content := make([]PostSummaryResponse, len(posts))
-	for i, p := range posts {
-		content[i] = PostToSummaryResponse(p)
+// ListPublicPosts returns a paginated list of posts for the public section.
+// @Summary List public posts
+// @Description Returns paginated list of posts visible to the viewer. Anonymous users see
+// only published public posts; authenticated users additionally see their own published
+// registered and private posts. Drafts are never included. Tag filtering is case-insensitive.
+// @Tags public
+// @Produce json
+// @Param search query string false "Search by title, annotation or content (partial, case-insensitive)"
+// @Param tags query []string false "Filter by tags, case-insensitive (match any)" collectionFormat(multi)
+// @Param created_at_from query string false "Filter by created_at from (date, YYYY-MM-DD)"
+// @Param created_at_to query string false "Filter by created_at to (date, YYYY-MM-DD, inclusive)"
+// @Param sort_by query string false "Sort field: created_at, updated_at, title"
+// @Param sort_dir query string false "Sort direction: asc, desc"
+// @Param page query int false "Page number"
+// @Param per_page query int false "Items per page"
+// @Success 200 {object} PostListResponse "Paginated list of posts"
+// @Failure 400 {object} validation.ErrorResponse "Validation failed"
+// @Failure 500 {object} validation.ErrorResponse "Internal server error"
+// @Router /api/public/posts [get]
+func (h *PostHandler) ListPublicPosts(w http.ResponseWriter, r *http.Request) {
+	// Прозрачный middleware ставит userID в контекст только при валидном токене;
+	// для анонима значение отсутствует — это нормальный сценарий, не ошибка.
+	userID, _ := r.Context().Value("userID").(string)
+
+	q := r.URL.Query()
+
+	parsed, fe := parseListQuery(q, publicSortFields, false)
+	if fe != nil {
+		respondFieldValidation(w, *fe)
+		return
 	}
 
-	validation.RespondJSON(w, http.StatusOK, pagination.Response[PostSummaryResponse]{
-		Content: content,
-		Pagination: pagination.Pagination{
-			Page:       page,
-			PerPage:    perPage,
-			Total:      total,
-			TotalPages: totalPages,
-			SortBy:     sortBy,
-			SortDir:    sortDir,
-		},
-	})
+	params := ListParams{
+		Search:        parsed.Search,
+		Tags:          parsed.Tags,
+		CreatedAtFrom: parsed.CreatedAtFrom,
+		CreatedAtTo:   parsed.CreatedAtTo,
+		Public:        true,
+		ViewerOwnerID: userID,
+		SortBy:        parsed.SortBy,
+		SortDir:       parsed.SortDir,
+		Page:          parsed.Page,
+		PerPage:       parsed.PerPage,
+	}
+
+	posts, total, err := h.postRepo.List(r.Context(), params)
+	if err != nil {
+		validation.RespondJSON(w, http.StatusInternalServerError, validation.ErrorResponse{
+			Error: "internal error",
+			Code:  "INTERNAL_ERROR",
+		})
+		return
+	}
+
+	respondPostList(w, posts, total, parsed.Page, parsed.PerPage, parsed.SortBy, parsed.SortDir)
 }
 
 // UpdatePostStatus publishes or unpublishes a post.

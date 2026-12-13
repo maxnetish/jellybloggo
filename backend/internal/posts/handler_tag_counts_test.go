@@ -1,4 +1,4 @@
-// Package posts_test holds black-box integration tests for GET /api/posts/tags.
+// Package posts_test holds black-box integration tests for GET /api/public/posts/tags.
 package posts_test
 
 import (
@@ -41,7 +41,7 @@ func createTaggedPost(t *testing.T, ts *testutil.TestServer, ownerID, status, vi
 	return post
 }
 
-// getTagCounts performs GET /api/posts/tags with optional session cookies
+// getTagCounts performs GET /api/public/posts/tags with optional session cookies
 // and decodes the []posts.TagCount response. Fails the test on non-200.
 func getTagCounts(t *testing.T, url string, cookies []*http.Cookie) []posts.TagCount {
 	t.Helper()
@@ -82,7 +82,7 @@ func TestGetTagCounts_AnonymousSeesOnlyPublicPublished(t *testing.T) {
 	createTaggedPost(t, ts, ts.Author.UserID, "published", "private", "priv-only")
 	createTaggedPost(t, ts, ts.Author.UserID, "draft", "public", "draft-only")
 
-	counts := getTagCounts(t, ts.URL()+"/api/posts/tags", nil)
+	counts := getTagCounts(t, ts.URL()+"/api/public/posts/tags", nil)
 
 	if len(counts) != 1 || counts[0].Tag != "go" || counts[0].Count != 1 {
 		t.Errorf("anonymous counts: want [{go 1}], got %+v", counts)
@@ -101,7 +101,7 @@ func TestGetTagCounts_AuthorSeesOwnRestrictedPosts(t *testing.T) {
 	createTaggedPost(t, ts, ts.OtherAuthor.UserID, "published", "private", "other-priv")
 
 	// Автор видит свои private/registered плюс все public.
-	counts := getTagCounts(t, ts.URL()+"/api/posts/tags", ts.Author.Cookies)
+	counts := getTagCounts(t, ts.URL()+"/api/public/posts/tags", ts.Author.Cookies)
 	want := map[string]int{"public-tag": 1, "own-reg": 1, "own-priv": 1}
 	if len(counts) != len(want) {
 		t.Fatalf("author counts: want %v, got %+v", want, counts)
@@ -113,7 +113,7 @@ func TestGetTagCounts_AuthorSeesOwnRestrictedPosts(t *testing.T) {
 	}
 
 	// Другой автор видит public и свои собственные private/registered, но не чужие.
-	counts = getTagCounts(t, ts.URL()+"/api/posts/tags", ts.OtherAuthor.Cookies)
+	counts = getTagCounts(t, ts.URL()+"/api/public/posts/tags", ts.OtherAuthor.Cookies)
 	if len(counts) != 2 {
 		t.Fatalf("other author counts: want [{public-tag 1} {other-priv 1}], got %+v", counts)
 	}
@@ -138,7 +138,7 @@ func TestGetTagCounts_CaseInsensitiveGrouping(t *testing.T) {
 	createTaggedPost(t, ts, ts.Author.UserID, "published", "public", "Кул")
 	createTaggedPost(t, ts, ts.Author.UserID, "published", "public", "КУЛ")
 
-	counts := getTagCounts(t, ts.URL()+"/api/posts/tags", nil)
+	counts := getTagCounts(t, ts.URL()+"/api/public/posts/tags", nil)
 
 	if len(counts) != 2 {
 		t.Fatalf("want 2 grouped tags, got %+v", counts)
@@ -164,7 +164,7 @@ func TestGetTagCounts_SortedByCountDesc(t *testing.T) {
 	createTaggedPost(t, ts, ts.Author.UserID, "published", "public", "rare", "common", "three")
 	createTaggedPost(t, ts, ts.Author.UserID, "published", "public", "common", "two")
 
-	counts := getTagCounts(t, ts.URL()+"/api/posts/tags", nil)
+	counts := getTagCounts(t, ts.URL()+"/api/public/posts/tags", nil)
 	if len(counts) != 4 {
 		t.Fatalf("want 4 tags, got %+v", counts)
 	}
@@ -177,20 +177,21 @@ func TestGetTagCounts_SortedByCountDesc(t *testing.T) {
 	}
 
 	// limit truncates the result.
-	counts = getTagCounts(t, ts.URL()+"/api/posts/tags?limit=2", nil)
+	counts = getTagCounts(t, ts.URL()+"/api/public/posts/tags?limit=2", nil)
 	if len(counts) != 2 || counts[0].Tag != "common" {
 		t.Errorf("limit=2: want [{common 2} {rare 1}], got %+v", counts)
 	}
 }
 
-// TestGetTagCounts_RouteNotShadowedByID verifies that GET /api/posts/tags is
-// served by the static route, not by GET /api/posts/{id} (which would treat
-// "tags" as a post ID and return 404/401 depending on auth).
+// TestGetTagCounts_RouteNotShadowedByID verifies that the tags endpoint lives
+// on the public router (no /{id} route there) and that the old admin path
+// /api/posts/tags is no longer served as tag aggregation — it falls through
+// to GET /api/posts/{id} with id="tags" and requires authentication.
 func TestGetTagCounts_RouteNotShadowedByID(t *testing.T) {
 	ts := testutil.NewTestServer(t)
 
-	// No posts at all: the endpoint must still answer 200 with an empty array.
-	resp, err := http.Get(ts.URL() + "/api/posts/tags")
+	// No posts at all: the public endpoint must still answer 200 with an empty array.
+	resp, err := http.Get(ts.URL() + "/api/public/posts/tags")
 	if err != nil {
 		t.Fatalf("GET tags: %v", err)
 	}
@@ -206,4 +207,12 @@ func TestGetTagCounts_RouteNotShadowedByID(t *testing.T) {
 	if len(counts) != 0 {
 		t.Errorf("want empty array, got %+v", counts)
 	}
+
+	// Старый админский путь больше не отдаёт агрегацию: «tags» трактуется
+	// как ID публикации, а GET /api/posts/{id} требует авторизации → 401.
+	oldResp, err := http.Get(ts.URL() + "/api/posts/tags")
+	if err != nil {
+		t.Fatalf("GET old tags path: %v", err)
+	}
+	assertStatus(t, oldResp, http.StatusUnauthorized)
 }

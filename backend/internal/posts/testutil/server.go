@@ -98,6 +98,7 @@ func NewTestServer(t *testing.T) *TestServer {
 	r.Group(func(r chi.Router) {
 		r.Use(auth.TransparentRefreshMiddleware(authService))
 		r.Mount("/api/posts", posts.NewRouter(postRepo, userRepo))
+		r.Mount("/api/public/posts", posts.NewPublicRouter(postRepo))
 	})
 
 	server := httptest.NewServer(r)

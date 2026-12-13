@@ -315,6 +315,11 @@ definitions:
       author:
         description: Author — подпись автора или null.
         type: string
+      content_type:
+        description: |-
+          ContentType — формат тела публикации (html или md); по annotation
+          клиент не может понять, как её рендерить, поэтому передается и в краткой карточке.
+        type: string
       created_at:
         description: CreatedAt — время создания в формате RFC3339.
         type: string
@@ -1048,7 +1053,65 @@ paths:
       summary: Change post visibility
       tags:
       - posts
-  /api/posts/tags:
+  /api/public/posts:
+    get:
+      description: Returns paginated list of posts visible to the viewer. Anonymous
+        users see
+      parameters:
+      - description: Search by title, annotation or content (partial, case-insensitive)
+        in: query
+        name: search
+        type: string
+      - collectionFormat: multi
+        description: Filter by tags, case-insensitive (match any)
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      - description: Filter by created_at from (date, YYYY-MM-DD)
+        in: query
+        name: created_at_from
+        type: string
+      - description: Filter by created_at to (date, YYYY-MM-DD, inclusive)
+        in: query
+        name: created_at_to
+        type: string
+      - description: 'Sort field: created_at, updated_at, title'
+        in: query
+        name: sort_by
+        type: string
+      - description: 'Sort direction: asc, desc'
+        in: query
+        name: sort_dir
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Items per page
+        in: query
+        name: per_page
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Paginated list of posts
+          schema:
+            $ref: '#/definitions/posts.PostListResponse'
+        "400":
+          description: Validation failed
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+      summary: List public posts
+      tags:
+      - public
+  /api/public/posts/tags:
     get:
       description: Returns tags of posts grouped by number of usages, case-insensitively
       parameters:
@@ -1072,7 +1135,7 @@ paths:
             $ref: '#/definitions/validation.ErrorResponse'
       summary: Get tag usage counts
       tags:
-      - posts
+      - public
   /api/s3-configs:
     get:
       description: Returns all S3 storage configurations belonging to the authenticated

@@ -637,44 +637,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/posts/tags": {
-            "get": {
-                "description": "Returns tags of posts grouped by number of usages, case-insensitively",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "posts"
-                ],
-                "summary": "Get tag usage counts",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "default": 100,
-                        "description": "Maximum number of tags to return",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Tag usage counts",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/posts.TagCount"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/validation.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/api/posts/{id}": {
             "get": {
                 "security": [
@@ -874,6 +836,130 @@ const docTemplate = `{
                         "description": "Not found",
                         "schema": {
                             "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/posts": {
+            "get": {
+                "description": "Returns paginated list of posts visible to the viewer. Anonymous users see",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "public"
+                ],
+                "summary": "List public posts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search by title, annotation or content (partial, case-insensitive)",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Filter by tags, case-insensitive (match any)",
+                        "name": "tags",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by created_at from (date, YYYY-MM-DD)",
+                        "name": "created_at_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by created_at to (date, YYYY-MM-DD, inclusive)",
+                        "name": "created_at_to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort field: created_at, updated_at, title",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort direction: asc, desc",
+                        "name": "sort_dir",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list of posts",
+                        "schema": {
+                            "$ref": "#/definitions/posts.PostListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validation failed",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/validation.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/posts/tags": {
+            "get": {
+                "description": "Returns tags of posts grouped by number of usages, case-insensitively",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "public"
+                ],
+                "summary": "Get tag usage counts",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 100,
+                        "description": "Maximum number of tags to return",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tag usage counts",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/posts.TagCount"
+                            }
                         }
                     },
                     "500": {
@@ -1619,6 +1705,10 @@ const docTemplate = `{
                 },
                 "author": {
                     "description": "Author — подпись автора или null.",
+                    "type": "string"
+                },
+                "content_type": {
+                    "description": "ContentType — формат тела публикации (html или md); по annotation\nклиент не может понять, как её рендерить, поэтому передается и в краткой карточке.",
                     "type": "string"
                 },
                 "created_at": {

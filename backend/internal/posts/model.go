@@ -191,6 +191,10 @@ type PostSummaryResponse struct {
 	// Visibility — видимость: public, registered или private.
 	Visibility string `json:"visibility"`
 
+	// ContentType — формат тела публикации (html или md); по annotation
+	// клиент не может понять, как её рендерить, поэтому передается и в краткой карточке.
+	ContentType string `json:"content_type"`
+
 	// Tags — имена тегов, могут отсутствовать.
 	Tags []string `json:"tags,omitempty"`
 
@@ -202,16 +206,22 @@ type PostSummaryResponse struct {
 }
 
 type ListParams struct {
-	Search       string
-	Tags         []string
-	Status       []string
+	Search        string
+	Tags          []string
+	Status        []string
 	CreatedAtFrom *time.Time
 	CreatedAtTo   *time.Time
-	OwnerID      string
-	SortBy       string
-	SortDir      string
-	Page         int
-	PerPage      int
+	OwnerID       string
+	// Public — режим «открытой части» API: в выборку принудительно попадают
+	// только published-публикации, видимость ограничивается предикатом
+	// ViewerOwnerID (пустая строка — аноним: только public).
+	// Приоритет ниже OwnerID (админский отбор).
+	Public        bool
+	ViewerOwnerID string
+	SortBy        string
+	SortDir       string
+	Page          int
+	PerPage       int
 }
 
 // TagCount — агрегированный тег и количество использований для GET /api/posts/tags.
@@ -254,6 +264,7 @@ func PostToSummaryResponse(p *Post) PostSummaryResponse {
 		ThumbnailURL: p.ThumbnailURL,
 		Status:       p.Status,
 		Visibility:   p.Visibility,
+		ContentType:  p.ContentType,
 		Tags:         p.Tags,
 		CreatedAt:    p.CreatedAt,
 		UpdatedAt:    p.UpdatedAt,

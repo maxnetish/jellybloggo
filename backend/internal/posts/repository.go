@@ -219,6 +219,15 @@ func (r *postRepository) List(ctx context.Context, params ListParams) ([]*Post, 
 	if params.OwnerID != "" {
 		whereClauses = append(whereClauses, "p.owner_id = ?")
 		args = append(args, params.OwnerID)
+	} else if params.Public {
+		// Публичная часть: только опубликованное, видимость — через общий
+		// предикат (public всем; registered/private — только владельцу).
+		// Форс статуса здесь, а не в хендлере, чтобы публичный вызов не мог
+		// случайно показывать drafts.
+		whereClauses = append(whereClauses, "p.status = 'published'")
+		visClause, visArgs := visibilityPredicate(params.ViewerOwnerID)
+		whereClauses = append(whereClauses, visClause)
+		args = append(args, visArgs...)
 	}
 
 	if params.Search != "" {
@@ -242,9 +251,12 @@ func (r *postRepository) List(ctx context.Context, params ListParams) ([]*Post, 
 		placeholders := make([]string, len(params.Tags))
 		for i, tag := range params.Tags {
 			placeholders[i] = "?"
-			args = append(args, tag)
+			// Фильтр по тегам без учёта регистра: «cool» находит «Cool» и «COOL».
+			// Аргументы понижаем на стороне Go (strings.ToLower понимает Unicode),
+			// в БД сравниваем через unicode_lower.
+			args = append(args, strings.ToLower(tag))
 		}
-		whereClauses = append(whereClauses, fmt.Sprintf("pt.tag_name IN (%s)", strings.Join(placeholders, ",")))
+		whereClauses = append(whereClauses, fmt.Sprintf("unicode_lower(pt.tag_name) IN (%s)", strings.Join(placeholders, ",")))
 	}
 
 	if params.CreatedAtFrom != nil {
@@ -263,7 +275,14 @@ func (r *postRepository) List(ctx context.Context, params ListParams) ([]*Post, 
 	}
 
 	var total int
-	countQuery := fmt.Sprintf("SELECT COUNT(%s) FROM posts p %s %s", distinct, join, where)
+	// При фильтрации по тегам join может удвоить строки, поэтому считаем
+	// COUNT(DISTINCT p.id); иначе COUNT(*). Пустой COUNT() — синтаксическая
+	// ошибка SQL, выражение выбирается явно.
+	countExpr := "COUNT(*)"
+	if distinct != "" {
+		countExpr = "COUNT(DISTINCT p.id)"
+	}
+	countQuery := fmt.Sprintf("SELECT %s FROM posts p %s %s", countExpr, join, where)
 	countArgs := make([]interface{}, len(args))
 	copy(countArgs, args)
 	if err := r.db.QueryRowContext(ctx, countQuery, countArgs...).Scan(&total); err != nil {
@@ -293,7 +312,6 @@ func (r *postRepository) List(ctx context.Context, params ListParams) ([]*Post, 
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to query posts: %w", err)
 	}
-	defer rows.Close()
 
 	var posts []*Post
 	for rows.Next() {
@@ -304,11 +322,13 @@ func (r *postRepository) List(ctx context.Context, params ListParams) ([]*Post, 
 			&post.ThumbnailURL, &post.Slug, &post.Title, &post.Annotation,
 			&post.Content, &post.ContentType, &attachmentsJSON, &post.CreatedAt, &post.UpdatedAt,
 		); err != nil {
+			rows.Close()
 			return nil, 0, fmt.Errorf("failed to scan post: %w", err)
 		}
 
 		if attachmentsJSON != nil {
 			if err := json.Unmarshal([]byte(*attachmentsJSON), &post.Attachments); err != nil {
+				rows.Close()
 				return nil, 0, fmt.Errorf("failed to unmarshal attachments: %w", err)
 			}
 		}
@@ -316,16 +336,23 @@ func (r *postRepository) List(ctx context.Context, params ListParams) ([]*Post, 
 			post.Attachments = []Attachment{}
 		}
 
+		posts = append(posts, post)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, 0, fmt.Errorf("failed to iterate posts: %w", err)
+	}
+	rows.Close()
+
+	// Теги добираем отдельными запросами уже после закрытия rows: вложенный
+	// запрос во время итерации занял бы второе соединение пула, а с
+	// :memory: SQLite каждое соединение — отдельная пустая БД.
+	for _, post := range posts {
 		tags, err := r.GetTagsByPostID(ctx, post.ID)
 		if err != nil {
 			return nil, 0, err
 		}
 		post.Tags = tags
-
-		posts = append(posts, post)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("failed to iterate posts: %w", err)
 	}
 
 	if posts == nil {
