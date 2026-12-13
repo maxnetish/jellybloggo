@@ -10,10 +10,11 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { catchError, of, tap } from 'rxjs';
+import { catchError, concatMap, EMPTY, from, of, tap } from 'rxjs';
 import { PaginatedResponse } from '../../../common/api/paginated-response';
 import { Paged } from '../../../common/api/paged';
 import { SortDir } from '../../../common/api/sort-dir';
+import { CreatePostRequest } from '../../../common/posts/model/create-post-request';
 import { PostSummary } from '../../../common/posts/model/post-summary';
 import { PostStatus, PostVisibility } from '../../../common/posts/model/post-response';
 import { PostsRequest } from '../../../common/posts/model/posts-request';
@@ -202,6 +203,29 @@ export const PostsStore = signalStore(
             .subscribe();
         },
       ),
+      /**
+       * Импорт публикаций: upsert по очереди, ошибка одной не прерывает остальные;
+       * в конце список перезагружается с текущей пагинацией.
+       */
+      importPosts: (requests: CreatePostRequest[]) => {
+        from(requests)
+          .pipe(
+            concatMap((request) =>
+              postsService.upsert({ request }).pipe(
+                tap((post) =>
+                  notificationService
+                    .open(`Imported: ${post.title}`, { appearance: 'positive', label: 'Import' })
+                    .subscribe(),
+                ),
+                catchError((error: unknown) => {
+                  onError(error, 'Import failed');
+                  return EMPTY;
+                }),
+              ),
+            ),
+          )
+          .subscribe({ complete: () => reload() });
+      },
     };
   }),
 );

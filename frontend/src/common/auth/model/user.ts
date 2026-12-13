@@ -36,3 +36,8 @@ export interface User {
    */
   updated_at: string;
 }
+
+/** Отображаемое имя пользователя: полное имя, иначе логин, иначе пустая строка. */
+export function userDisplayName(user: User | null): string {
+  return user?.full_name?.trim() || user?.login || '';
+}

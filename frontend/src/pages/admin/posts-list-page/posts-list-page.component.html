@@ -43,6 +43,26 @@
     </form>
   </search>
 
+  <div>
+    <button
+      appearance="flat"
+      size="s"
+      tuiButton
+      tuiChevron
+      type="button"
+      [tuiDropdown]="importMenu"
+      [tuiDropdownOpen]="importOpen()"
+      (tuiDropdownOpenChange)="importOpen.set($event)"
+    >
+      Import from file
+    </button>
+    <ng-template #importMenu>
+      <tui-data-list>
+        <button tuiOption type="button" (click)="onImportOldFormat()">Old post format</button>
+      </tui-data-list>
+    </ng-template>
+  </div>
+
   <tui-table-pagination
     [items]="pageSizeOptions"
     [page]="store.pageNumber()"

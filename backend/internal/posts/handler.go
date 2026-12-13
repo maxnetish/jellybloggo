@@ -113,6 +113,12 @@ func (h *PostHandler) UpsertPost(w http.ResponseWriter, r *http.Request) {
 			ContentType:  req.ContentType,
 			Attachments:  req.Attachments,
 		}
+		if req.CreatedAt != nil {
+			post.CreatedAt = *req.CreatedAt
+		}
+		if req.UpdatedAt != nil {
+			post.UpdatedAt = *req.UpdatedAt
+		}
 
 		updated, err := h.postRepo.Update(ctx, post)
 		if err != nil {
@@ -167,6 +173,12 @@ func (h *PostHandler) UpsertPost(w http.ResponseWriter, r *http.Request) {
 		Content:      req.Content,
 		ContentType:  req.ContentType,
 		Attachments:  req.Attachments,
+	}
+	if req.CreatedAt != nil {
+		post.CreatedAt = *req.CreatedAt
+	}
+	if req.UpdatedAt != nil {
+		post.UpdatedAt = *req.UpdatedAt
 	}
 
 	created, err := h.postRepo.Create(ctx, post)

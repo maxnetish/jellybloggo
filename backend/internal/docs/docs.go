@@ -1454,6 +1454,10 @@ const docTemplate = `{
                     "description": "ContentType — формат тела: html или md. Обязателен.\nПри создании без значения используется md. Ключ в запросе — contentType, в ответе — content_type.",
                     "type": "string"
                 },
+                "created_at": {
+                    "description": "CreatedAt — дата создания в формате RFC3339. Необязательна:\nотсутствие означает CURRENT_TIMESTAMP (серверное время). Нужна для импорта.",
+                    "type": "string"
+                },
                 "id": {
                     "description": "ID — клиентский идентификатор публикации: 8–10 alphanumeric символов.\nОбязателен. Если запись с таким ID уже есть, она обновляется, иначе создаётся новая.",
                     "type": "string"
@@ -1475,6 +1479,10 @@ const docTemplate = `{
                 },
                 "title": {
                     "description": "Title — заголовок публикации, обязательный, не более 500 символов.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt — дата последнего обновления в формате RFC3339. Необязательна:\nотсутствие означает CURRENT_TIMESTAMP (серверное время). Нужна для импорта.",
                     "type": "string"
                 }
             }

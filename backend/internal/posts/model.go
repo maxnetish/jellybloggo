@@ -85,6 +85,14 @@ type CreatePostRequest struct {
 
 	// Attachments — список вложений. Необязателен; при обновлении полностью заменяет предыдущий список.
 	Attachments []Attachment `json:"attachments" v8:"omitempty,dive"`
+
+	// CreatedAt — дата создания в формате RFC3339. Необязательна:
+	// отсутствие означает CURRENT_TIMESTAMP (серверное время). Нужна для импорта.
+	CreatedAt *time.Time `json:"created_at" v8:"omitempty"`
+
+	// UpdatedAt — дата последнего обновления в формате RFC3339. Необязательна:
+	// отсутствие означает CURRENT_TIMESTAMP (серверное время). Нужна для импорта.
+	UpdatedAt *time.Time `json:"updated_at" v8:"omitempty"`
 }
 
 // PostResponse — полная публикация, возвращаемая POST /api/posts и GET /api/posts/{id}.

@@ -30,7 +30,7 @@ import {
 import { TuiCardLarge, TuiElasticContainer, TuiForm, TuiHeader } from '@taiga-ui/layout';
 import { debounceTime, firstValueFrom, take } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
-import { User } from '../../../auth/model/user';
+import { userDisplayName } from '../../../auth/model/user';
 import { SelectFileFromStoreModal } from '../../../filestorage/widgets/select-file-from-store/select-file-from-store.modal';
 import {
   POST_CONTENT_TYPES,
@@ -161,7 +161,7 @@ export class PostEditComponent {
       this.authService.currentUser$
         .pipe(take(1), takeUntilDestroyed())
         .subscribe((user) => {
-          this.form.author().value.set(defaultAuthor(user));
+          this.form.author().value.set(userDisplayName(user));
         });
     }
   }
@@ -198,8 +198,4 @@ export class PostEditComponent {
 
     this.notificationService.open(message, { appearance: 'negative', label }).subscribe();
   }
-}
-
-function defaultAuthor(user: User | null): string {
-  return user?.full_name?.trim() || user?.login || '';
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type PostRepository interface {
@@ -26,6 +27,15 @@ type postRepository struct {
 
 func NewPostRepository(db *sql.DB) PostRepository {
 	return &postRepository{db: db}
+}
+
+// nullableTime возвращает nil для нулевого времени: SQL-выражения через COALESCE
+// подставляют серверное значение (CURRENT_TIMESTAMP / текущее created_at).
+func nullableTime(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
 }
 
 func (r *postRepository) GetByID(ctx context.Context, id string) (*Post, error) {
@@ -77,11 +87,12 @@ func (r *postRepository) Create(ctx context.Context, post *Post) (*Post, error) 
 	}
 
 	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO posts (id, owner_id, author, status, visibility, thumbnail_url, slug, title, annotation, content, content_type, attachments)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO posts (id, owner_id, author, status, visibility, thumbnail_url, slug, title, annotation, content, content_type, attachments, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP))`,
 		post.ID, post.OwnerID, post.Author, post.Status, post.Visibility,
 		post.ThumbnailURL, post.Slug, post.Title, post.Annotation,
 		post.Content, post.ContentType, attachmentsJSON,
+		nullableTime(post.CreatedAt), nullableTime(post.UpdatedAt),
 	)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
@@ -105,10 +116,12 @@ func (r *postRepository) Update(ctx context.Context, post *Post) (*Post, error) 
 	}
 
 	_, err := r.db.ExecContext(ctx,
-		`UPDATE posts SET author = ?, thumbnail_url = ?, slug = ?, title = ?, annotation = ?, content = ?, content_type = ?, attachments = ?, updated_at = CURRENT_TIMESTAMP
+		`UPDATE posts SET author = ?, thumbnail_url = ?, slug = ?, title = ?, annotation = ?, content = ?, content_type = ?, attachments = ?,
+		 created_at = COALESCE(?, created_at), updated_at = COALESCE(?, CURRENT_TIMESTAMP)
 		 WHERE id = ?`,
 		post.Author, post.ThumbnailURL, post.Slug, post.Title,
-		post.Annotation, post.Content, post.ContentType, attachmentsJSON, post.ID,
+		post.Annotation, post.Content, post.ContentType, attachmentsJSON,
+		nullableTime(post.CreatedAt), nullableTime(post.UpdatedAt), post.ID,
 	)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {

@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { provideTaiga, TuiNotificationService, TuiRoot } from '@taiga-ui/core';
@@ -47,17 +48,23 @@ function userWith(roles: Role[]): User {
 })
 class Host {}
 
+let getPosts: ReturnType<typeof vi.fn>;
+let upsert: ReturnType<typeof vi.fn>;
+let openNotification: ReturnType<typeof vi.fn>;
+
 async function setup(roles: Role[]) {
-  const getPosts = vi.fn(() => of(response));
+  getPosts = vi.fn(() => of(response));
+  upsert = vi.fn(() => of({ id: '65bcb9c239', title: 'Old post' }));
+  openNotification = vi.fn(() => of(undefined));
 
   await TestBed.configureTestingModule({
     imports: [Host],
     providers: [
       provideTaiga(),
       provideRouter([]),
-      { provide: PostsService, useValue: { getPosts } },
+      { provide: PostsService, useValue: { getPosts, upsert } },
       { provide: AuthService, useValue: { currentUser$: of(userWith(roles)) } },
-      { provide: TuiNotificationService, useValue: { open: () => of(undefined) } },
+      { provide: TuiNotificationService, useValue: { open: openNotification } },
     ],
   }).compileComponents();
 
@@ -70,6 +77,7 @@ async function setup(roles: Role[]) {
 
 describe('PostsListPageComponent', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     TestBed.resetTestingModule();
   });
 
@@ -154,5 +162,90 @@ describe('PostsListPageComponent', () => {
       'tbody button[aria-label="Post actions"]',
     );
     expect(burger).toBeTruthy();
+  });
+
+  it('renders the Import from file button', async () => {
+    const fixture = await setup([Role.admin]);
+    const importButton = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
+    ).find((button) => button.textContent?.trim() === 'Import from file');
+
+    expect(importButton).toBeTruthy();
+  });
+
+  it('opens a json file picker on the Old post format option', async () => {
+    const fixture = await setup([Role.admin]);
+    const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+
+    const importButton = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
+    ).find((button) => button.textContent?.trim() === 'Import from file');
+    importButton?.click();
+    await fixture.whenStable();
+
+    const option = Array.from(document.querySelectorAll<HTMLButtonElement>('button[tuioption]')).find(
+      (button) => button.textContent?.trim() === 'Old post format',
+    );
+    option?.click();
+    await fixture.whenStable();
+
+    const input = clickSpy.mock.instances[0] as HTMLInputElement;
+    expect(input?.type).toBe('file');
+    expect(input?.accept).toContain('application/json');
+  });
+
+  it('imports posts from a selected file', async () => {
+    const fixture = await setup([Role.admin]);
+    const component = fixture.debugElement.query(By.directive(PostsListPageComponent))
+      .componentInstance as PostsListPageComponent;
+    const file = new File(
+      [
+        JSON.stringify({
+          _id: '5a9aacd661e96365bcb9c239',
+          contentType: 'MD',
+          title: 'Old post',
+          content: 'Body',
+          hru: '',
+          tags: ['Венеция'],
+          createDate: '2009-01-10T16:22:00.000Z',
+          updateDate: '2018-03-03T14:25:03.684Z',
+        }),
+      ],
+      'old.json',
+      { type: 'application/json' },
+    );
+
+    await component['importFile'](file);
+
+    expect(upsert).toHaveBeenCalledWith({
+      request: expect.objectContaining({
+        id: '65bcb9c239',
+        author: 'alice',
+        slug: 'old-65bcb9c239',
+        title: 'Old post',
+        content: 'Body',
+        contentType: 'md',
+        tags: ['Венеция'],
+        created_at: '2009-01-10T16:22:00.000Z',
+        updated_at: '2018-03-03T14:25:03.684Z',
+      }),
+    });
+    // список перезагружается после импорта
+    expect(getPosts).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows an error notification for an invalid file', async () => {
+    const fixture = await setup([Role.admin]);
+    const component = fixture.debugElement.query(By.directive(PostsListPageComponent))
+      .componentInstance as PostsListPageComponent;
+    const file = new File(['not json'], 'old.json', { type: 'application/json' });
+
+    await component['importFile'](file);
+
+    expect(openNotification).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ appearance: 'negative', label: 'Import failed' }),
+    );
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

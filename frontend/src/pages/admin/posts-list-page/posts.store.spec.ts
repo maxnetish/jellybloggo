@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { TuiNotificationService } from '@taiga-ui/core';
 import { PaginatedResponse } from '../../../common/api/paginated-response';
+import { CreatePostRequest } from '../../../common/posts/model/create-post-request';
 import { PostResponse } from '../../../common/posts/model/post-response';
 import { PostSummary } from '../../../common/posts/model/post-summary';
 import { PostsService } from '../../../common/posts/posts.service';
@@ -46,22 +47,41 @@ const response: PaginatedResponse<PostSummary> = {
   pagination: { page: 1, per_page: 10, total: 1, total_pages: 1, sort_by: '', sort_dir: '' },
 };
 
+function upsertRequest(id: string, title: string): CreatePostRequest {
+  return {
+    id,
+    slug: `slug-${id}`,
+    title,
+    content: 'Body',
+    contentType: 'md',
+    tags: [],
+    attachments: [],
+  };
+}
+
 describe('PostsStore', () => {
   let getPosts: ReturnType<typeof vi.fn>;
   let updateStatus: ReturnType<typeof vi.fn>;
   let updateVisibility: ReturnType<typeof vi.fn>;
+  let upsert: ReturnType<typeof vi.fn>;
   let open: ReturnType<typeof vi.fn>;
 
   function createStore() {
     getPosts = vi.fn(() => of(response));
     updateStatus = vi.fn(() => of(postResponse('1')));
     updateVisibility = vi.fn(() => of(postResponse('1')));
+    upsert = vi.fn(({ request }: { request: { id: string; title: string } }) =>
+      of(postResponse(request.id, { title: request.title })),
+    );
     open = vi.fn(() => of(undefined));
 
     TestBed.configureTestingModule({
       providers: [
         PostsStore,
-        { provide: PostsService, useValue: { getPosts, updateStatus, updateVisibility } },
+        {
+          provide: PostsService,
+          useValue: { getPosts, updateStatus, updateVisibility, upsert },
+        },
         { provide: TuiNotificationService, useValue: { open } },
       ],
     });
@@ -198,5 +218,42 @@ describe('PostsStore', () => {
 
     expect(open).toHaveBeenCalled();
     expect(store.content()).toEqual([post('1')]);
+  });
+
+  it('importPosts upserts requests one by one and reloads the list', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    const requests = [
+      upsertRequest('aaaaaaaaaa', 'First'),
+      upsertRequest('bbbbbbbbbb', 'Second'),
+    ];
+    store.importPosts(requests);
+
+    expect(upsert.mock.calls.map(([arg]) => arg.request.id)).toEqual([
+      'aaaaaaaaaa',
+      'bbbbbbbbbb',
+    ]);
+    // успешный импорт каждой публикации сопровождается тостом
+    expect(open).toHaveBeenCalledTimes(2);
+    // в конце список перезагружается
+    expect(getPosts).toHaveBeenCalledTimes(2); // initial load + reload
+  });
+
+  it('importPosts continues after an error and reloads the list', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    upsert.mockReturnValueOnce(throwError(() => new Error('boom')));
+
+    store.importPosts([
+      upsertRequest('aaaaaaaaaa', 'First'),
+      upsertRequest('bbbbbbbbbb', 'Second'),
+    ]);
+
+    expect(upsert).toHaveBeenCalledTimes(2);
+    // ошибка первого + успех второго
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(getPosts).toHaveBeenCalledTimes(2); // initial load + reload
   });
 });
