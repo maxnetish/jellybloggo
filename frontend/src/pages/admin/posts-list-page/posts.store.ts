@@ -15,6 +15,7 @@ import { PaginatedResponse } from '../../../common/api/paginated-response';
 import { Paged } from '../../../common/api/paged';
 import { SortDir } from '../../../common/api/sort-dir';
 import { PostSummary } from '../../../common/posts/model/post-summary';
+import { PostStatus } from '../../../common/posts/model/post-response';
 import { PostsRequest } from '../../../common/posts/model/posts-request';
 import { PostsSortKeys } from '../../../common/posts/model/posts-sort-keys';
 import { PostsService } from '../../../common/posts/posts.service';
@@ -128,6 +129,41 @@ export const PostsStore = signalStore(
           patchState(store, { sortBy, pageNumber: 0 });
         }
         reload();
+      }),
+      /** Публикация/снятие публикации; в случае успеха обновляет строку в списке. */
+      updateStatus: signalMethod<{ id: string; status: PostStatus }>(({ id, status }) => {
+        postsService
+          .updateStatus({ id, request: { status } })
+          .pipe(
+            tap((post) => {
+              patchState(store, (state) => {
+                const posts = state.posts;
+                if (!posts) {
+                  throw new Error('Missing posts in store');
+                }
+                return {
+                  posts: {
+                    ...posts,
+                    content: posts.content.map((item) => {
+                      if (item.id === post.id) {
+                        return {
+                          ...item,
+                          status: post.status,
+                          updated_at: post.updated_at,
+                        };
+                      }
+                      return item;
+                    })
+                  },
+                };
+              });
+            }),
+            catchError((error: unknown) => {
+              onError(error, 'Error updating post status');
+              return of(undefined);
+            }),
+          )
+          .subscribe();
       }),
     };
   }),

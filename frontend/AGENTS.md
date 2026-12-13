@@ -32,6 +32,12 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Prefer type inference when the type is obvious
 - Avoid the `any` type; use `unknown` when type is uncertain
 
+### Readability Over Cleverness
+
+- Do NOT extract single-use logic into a named helper — keep small transformations inline (e.g., in `map`). Extracting scatters the logic and breaks execution-order-matches-line-order.
+- Pick syntax by readability: when a branch needs a multi-line body, use an inline arrow with `if`/`return`, not a ternary — and not a new function to avoid the ternary.
+- When an invariant makes a case impossible, prefer `throw` as a type assertion over a defensive branch: a visible failure means a real bug elsewhere.
+
 ## Angular Best Practices
 
 - Always use standalone components over NgModules

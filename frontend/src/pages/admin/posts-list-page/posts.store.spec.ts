@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { TuiNotificationService } from '@taiga-ui/core';
 import { PaginatedResponse } from '../../../common/api/paginated-response';
+import { PostResponse } from '../../../common/posts/model/post-response';
 import { PostSummary } from '../../../common/posts/model/post-summary';
 import { PostsService } from '../../../common/posts/posts.service';
 import { PostsStore } from './posts.store';
@@ -19,6 +20,27 @@ function post(id: string): PostSummary {
   };
 }
 
+function postResponse(id: string, overrides: Partial<PostResponse> = {}): PostResponse {
+  return {
+    id,
+    owner_id: 'owner-1',
+    author: 'alice',
+    status: 'draft',
+    visibility: 'private',
+    thumbnail_url: null,
+    slug: `post-${id}`,
+    title: `Post ${id}`,
+    annotation: null,
+    content: '',
+    content_type: 'md',
+    tags: [],
+    attachments: [],
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    ...overrides,
+  };
+}
+
 const response: PaginatedResponse<PostSummary> = {
   content: [post('1')],
   pagination: { page: 1, per_page: 10, total: 1, total_pages: 1, sort_by: '', sort_dir: '' },
@@ -26,16 +48,18 @@ const response: PaginatedResponse<PostSummary> = {
 
 describe('PostsStore', () => {
   let getPosts: ReturnType<typeof vi.fn>;
+  let updateStatus: ReturnType<typeof vi.fn>;
   let open: ReturnType<typeof vi.fn>;
 
   function createStore() {
     getPosts = vi.fn(() => of(response));
+    updateStatus = vi.fn(() => of(postResponse('1')));
     open = vi.fn(() => of(undefined));
 
     TestBed.configureTestingModule({
       providers: [
         PostsStore,
-        { provide: PostsService, useValue: { getPosts } },
+        { provide: PostsService, useValue: { getPosts, updateStatus } },
         { provide: TuiNotificationService, useValue: { open } },
       ],
     });
@@ -113,5 +137,33 @@ describe('PostsStore', () => {
 
     expect(open).toHaveBeenCalled();
     expect(store.isLoading()).toBe(false);
+  });
+
+  it('updateStatus updates the matching row on success', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    updateStatus.mockReturnValue(
+      of(postResponse('1', { status: 'published', updated_at: '2026-02-01T00:00:00Z' })),
+    );
+
+    store.updateStatus({ id: '1', status: 'published' });
+
+    expect(updateStatus).toHaveBeenCalledWith({ id: '1', request: { status: 'published' } });
+    expect(store.content()).toEqual([
+      { ...post('1'), status: 'published', updated_at: '2026-02-01T00:00:00Z' },
+    ]);
+  });
+
+  it('updateStatus shows a notification on error', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    updateStatus.mockReturnValue(throwError(() => new Error('boom')));
+
+    store.updateStatus({ id: '1', status: 'published' });
+
+    expect(open).toHaveBeenCalled();
+    expect(store.content()).toEqual([post('1')]);
   });
 });

@@ -10,6 +10,7 @@ import { PostResponse } from './model/post-response';
 import { PostSummary } from './model/post-summary';
 import { PostsRequest } from './model/posts-request';
 import { PostsSortKeys } from './model/posts-sort-keys';
+import { UpdateStatusRequest } from './model/update-status-request';
 
 /** Сервис для работы с публикациями через /api/posts. */
 @Injectable({
@@ -64,5 +65,21 @@ export class PostsService {
    */
   upsert({ request }: { request: CreatePostRequest }): Observable<PostResponse> {
     return this.http.post<PostResponse>(this.baseUrl, request);
+  }
+
+  /**
+   * Публикация или снятие публикации.
+   *
+   * @see backend/internal/posts/handler.go — метод UpdatePostStatus
+   * @see PATCH /api/posts/{id}/status
+   */
+  updateStatus({
+    id,
+    request,
+  }: {
+    id: string;
+    request: UpdateStatusRequest;
+  }): Observable<PostResponse> {
+    return this.http.patch<PostResponse>(`${this.baseUrl}/${id}/status`, request);
   }
 }

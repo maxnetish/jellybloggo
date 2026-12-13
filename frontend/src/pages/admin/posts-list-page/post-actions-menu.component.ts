@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TuiButton, TuiDropdown, TuiRadio } from '@taiga-ui/core';
 import { TuiBlock } from '@taiga-ui/kit';
 import { PostSummary } from '../../../common/posts/model/post-summary';
-import { PostVisibility, postVisibilityMap } from '../../../common/posts/model/post-response';
+import { PostStatus, PostVisibility, postVisibilityMap } from '../../../common/posts/model/post-response';
+import { PostsStore } from './posts.store';
 
 let nextMenuId = 0;
 
 /**
  * Бургер-менед строки публикаций: публикация/снятие публикации
- * и выбор видимости. Действия пока не подключены — меню хранит
- * только локальное состояние выбора видимости.
+ * (через PostsStore) и выбор видимости. Видимость пока не сохраняется —
+ * меню хранит только локальное состояние выбора.
  *
  * Контент — произвольный (кнопки + радиогруппа), поэтому обычный контейнер,
  * а не `tui-data-list`: последний рассчитан на список опций (`tuiOption`) и
@@ -40,11 +41,23 @@ let nextMenuId = 0;
     <ng-template #menu>
       <div class="post-actions-menu">
         @if (post().status === 'draft') {
-          <button appearance="secondary-destructive" size="s" tuiButton type="button">
+          <button
+            appearance="secondary-destructive"
+            size="s"
+            tuiButton
+            type="button"
+            (click)="onStatusChange('published')"
+          >
             Publish
           </button>
         } @else {
-          <button appearance="secondary-grayscale" size="s" tuiButton type="button">
+          <button
+            appearance="secondary-grayscale"
+            size="s"
+            tuiButton
+            type="button"
+            (click)="onStatusChange('draft')"
+          >
             Unpublish
           </button>
         }
@@ -88,6 +101,9 @@ let nextMenuId = 0;
 export class PostActionsMenuComponent {
   readonly post = input.required<PostSummary>();
 
+  // Provided by parent component
+  private readonly postsStore = inject(PostsStore);
+
   protected readonly postVisibilityMap = postVisibilityMap;
 
   protected readonly visibilityOptions = Object.keys(postVisibilityMap) as PostVisibility[];
@@ -110,5 +126,11 @@ export class PostActionsMenuComponent {
     if (!open) {
       this.visibility.set(this.post().visibility);
     }
+  }
+
+  /** Отправляет смену статуса через стор и закрывает меню; результат отразится в строке списка. */
+  protected onStatusChange(status: PostStatus): void {
+    this.postsStore.updateStatus({ id: this.post().id, status });
+    this.open.set(false);
   }
 }

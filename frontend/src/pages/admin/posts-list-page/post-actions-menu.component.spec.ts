@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTaiga, TuiRoot } from '@taiga-ui/core';
 import { PostSummary } from '../../../common/posts/model/post-summary';
 import { PostActionsMenuComponent } from './post-actions-menu.component';
+import { PostsStore } from './posts.store';
 
 function post(overrides: Partial<PostSummary> = {}): PostSummary {
   return {
@@ -32,11 +33,14 @@ class Host {
 
 describe('PostActionsMenuComponent', () => {
   let fixture: ComponentFixture<Host>;
+  let updateStatus: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
+    updateStatus = vi.fn();
+
     await TestBed.configureTestingModule({
       imports: [Host],
-      providers: [provideTaiga()],
+      providers: [provideTaiga(), { provide: PostsStore, useValue: { updateStatus } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Host);
@@ -133,5 +137,27 @@ describe('PostActionsMenuComponent', () => {
 
     expect(radio('private')?.checked).toBe(true);
     expect(radio('public')?.checked).toBe(false);
+  });
+
+  it('publishes a draft post on Publish click and closes the menu', async () => {
+    await openMenu();
+
+    menuItem('Publish')?.click();
+    await fixture.whenStable();
+
+    expect(updateStatus).toHaveBeenCalledWith({ id: '1', status: 'published' });
+    expect(menuItem('Publish')).toBeNull();
+  });
+
+  it('unpublishes a published post on Unpublish click and closes the menu', async () => {
+    fixture.componentInstance.current = post({ status: 'published' });
+    fixture.detectChanges();
+    await openMenu();
+
+    menuItem('Unpublish')?.click();
+    await fixture.whenStable();
+
+    expect(updateStatus).toHaveBeenCalledWith({ id: '1', status: 'draft' });
+    expect(menuItem('Unpublish')).toBeNull();
   });
 });

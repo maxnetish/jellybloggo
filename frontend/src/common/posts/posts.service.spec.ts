@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
+import { PostResponse } from './model/post-response';
 import { PostsService } from './posts.service';
 
 describe('PostsService', () => {
@@ -73,5 +74,16 @@ describe('PostsService', () => {
     expect(req.request.params.get('created_at_to')).toBe('2026-01-31');
 
     req.flush({ content: [], pagination: {} as never });
+  });
+
+  it('updateStatus sends PATCH to /posts/{id}/status with the new status', () => {
+    service.updateStatus({ id: '42', request: { status: 'published' } }).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/posts/42/status`);
+
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ status: 'published' });
+
+    req.flush({ id: '42', status: 'published' } as PostResponse);
   });
 });
