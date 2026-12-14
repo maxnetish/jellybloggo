@@ -15,6 +15,7 @@ function post(overrides: Partial<PostSummary> = {}): PostSummary {
     tags: [],
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
+    content_type: 'md',
     ...overrides,
   };
 }

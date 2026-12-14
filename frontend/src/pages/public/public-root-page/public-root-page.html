@@ -1,5 +1,12 @@
-<app-user-info />
-
 <main>
-  <router-outlet />
+  <header class="main-row main-header">
+    <h1 class="main-header-title">Записки</h1>
+    <img class="main-title-image" src="data:image/webp;base64,UklGRhADAABXRUJQVlA4IAQDAAAwDgCdASoyADIAPmkokEWkIqGY/HZIQAaEsoBlELj+O9ICi5eFPXZlUVc7lmmDaDKv1x5xJO9YRBEkc6K+gpl4F1lh1b8PXCNbjXIbDxXDKIAZhRCL2PxhYGYJpPMysRuaY3EKpFTWUzg4uHfz9cX5wJ8ic8gy8k8gYAD+/uyGpBDe3T4Q468817vt+FmuAMcqv+VideqdeMT0vpInwZOVQ5u3Q67h2JBugNmks97ANvoaDQN1rZHBTH/uTLDlcWOi/tBOp3eO71k0WuBDBQyY/kw/JSsdjD/WpZ9FYAZ+UiuLdpEtkosGxS59piX4uCuQOWHC8WmUKIJs2qb++pMuHqbUwJjrTCQP6gwp3AJpneIGJtj2kuNU/N31kbvGZciXE0ueUcwrcpXdkphprerxuz7n1FbayIp/mmXtquhvM/yBZoFanV3LJ41ghNoQ9oAR/uCeuS0DRI3v9+jwczwXJXiygbtBmDYt4t51tW2r7Kibs4db+QlYgmbF6B/v/rC95ZxfUGbwlYXUkK68V16Xc7S1qMlH1EOLZNsOcEDuTEXAgF+PGu8+mo2R7uSiI/bkwZLaMV4P5XKjVlVetYso6yyXk8NyypifdkeBAlWVvMzR0Vn/S0dmUsUKyq2aeKTN2htQ67xFmPB5ETPGHz5yTKGMYS0W5eS18TCPq2VR/BLq+4kImKejV2rss4CmGmM6ISH/hW7+urh0zbXwFlybXVUTPeRcjacmbJ7bQIXvHQjsuSYzEIC4PsNtVZcNdwi32Ysg3FXjBQ/1nWrOAwWoYjxp5dJWpKkU5d+3Tf4k7ufX7l7zMh50yZl9H3yg+lrudojx70Pq+44b9PtIWD1nd8CuzTlovPkxE0jy8F8AkGg/UhxNM007wty/EoWdxUlobn5waIEwUsTrgYrWg359doQhUQ4OumxTBHO2lPYHnRmXC2unLCBCka6vI3tr/fqAxZNFld4GRHmGNn20CyXaXQ9w4DXX4O8wmMtwWsTjggEJ353vXWnUptsuWtdTOZAAAAAA" loading="lazy"/>
+  </header>
+  <section class="main-row main-content">
+    <router-outlet />
+  </section>
+  <footer class="main-row main-footer">
+    <app-user-info />
+  </footer>
 </main>

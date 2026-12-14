@@ -99,7 +99,7 @@
 
         @if (annotationView() !== 'edit') {
           <tui-elastic-container>
-            <app-post-preview
+            <app-post-content
               class="editor-preview"
               [source]="form.annotation().value()"
               [contentType]="form.contentType().value()"
@@ -204,7 +204,7 @@
 
         @if (contentView() !== 'edit') {
           <tui-elastic-container>
-            <app-post-preview
+            <app-post-content
               class="editor-preview"
               [source]="form.content().value()"
               [contentType]="form.contentType().value()"

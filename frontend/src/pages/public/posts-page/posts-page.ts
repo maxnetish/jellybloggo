@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivatedRoute, ParamMap } from '@angular/router';
+import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { skip } from 'rxjs';
 import { PostsStore } from './posts.store';
+import { PostContentComponent } from '../../../common/posts/widgets/post-content/post-content.component';
+import { TuiElasticContainer } from '@taiga-ui/layout';
 
 /** Парсит page/tag из query-параметров роута; невалидный page → первая страница. */
 function readRouteParams(map: ParamMap): { page: number; tag: string | null } {
@@ -15,10 +17,11 @@ function readRouteParams(map: ParamMap): { page: number; tag: string | null } {
 
 @Component({
   selector: 'app-posts-page',
-  imports: [DatePipe],
+  imports: [DatePipe, PostContentComponent, RouterLink, TuiElasticContainer],
   templateUrl: './posts-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [PostsStore],
+  styleUrl: 'posts-page.css',
 })
 export class PostsPage {
   protected readonly store = inject(PostsStore);

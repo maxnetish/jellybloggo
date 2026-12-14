@@ -248,13 +248,13 @@ describe('PostEditComponent', () => {
     fixture.detectChanges();
 
     expect(field.querySelector('textarea')).toBeNull();
-    expect(field.querySelector('.post-preview')).toBeTruthy();
+    expect(field.querySelector('.post-content')).toBeTruthy();
 
     component['annotationView'].set('editAndPreview');
     fixture.detectChanges();
 
     expect(field.querySelector('textarea')).toBeTruthy();
-    expect(field.querySelector('.post-preview')).toBeTruthy();
+    expect(field.querySelector('.post-content')).toBeTruthy();
   });
 
   it('switches the content view mode via the chip radio group', async () => {

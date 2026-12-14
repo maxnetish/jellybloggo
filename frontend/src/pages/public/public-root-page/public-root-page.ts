@@ -6,7 +6,7 @@ import { UserInfoComponent } from '../../../common/auth/widgets/user-info/user-i
   selector: 'app-public-root-page',
   imports: [UserInfoComponent, RouterOutlet],
   templateUrl: './public-root-page.html',
-  styleUrl: './public-root-page.scss',
+  styleUrl: './public-root-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicRootPage {}

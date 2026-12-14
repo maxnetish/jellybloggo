@@ -1,4 +1,5 @@
 import { PostStatus, PostVisibility } from './post-response';
+import { PostContentType } from './post-content-type';
 
 /**
  * Краткая карточка публикации для списика GET /api/posts.
@@ -31,4 +32,6 @@ export interface PostSummary {
 
   /** RFC3339. */
   updated_at: string;
+
+  content_type: PostContentType;
 }

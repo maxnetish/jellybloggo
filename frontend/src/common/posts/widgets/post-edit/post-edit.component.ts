@@ -40,7 +40,7 @@ import {
 import { postStatusMap, postVisibilityMap } from '../../model/post-response';
 import { POST_FIELD_VIEW_MODES, type PostFieldViewMode } from '../../model/post-view-mode';
 import { PostsService } from '../../posts.service';
-import { PostPreviewComponent } from '../post-preview/post-preview.component';
+import { PostContentComponent } from '../post-content/post-content.component';
 import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit.form';
 
 @Component({
@@ -72,7 +72,7 @@ import { applyDtoToForm, applyFormValueToDto, createPostForm } from './post-edit
     FormField,
     FormRoot,
     TuiButton,
-    PostPreviewComponent,
+    PostContentComponent,
   ],
   templateUrl: './post-edit.component.html',
   styleUrl: './post-edit.component.scss',

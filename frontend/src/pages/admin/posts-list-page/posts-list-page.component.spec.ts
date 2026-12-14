@@ -21,6 +21,7 @@ const post: PostSummary = {
   tags: ['tag1', 'tag2'],
   created_at: '2026-01-02T00:00:00Z',
   updated_at: '2026-01-02T00:00:00Z',
+  content_type: 'md',
 };
 
 const response: PaginatedResponse<PostSummary> = {

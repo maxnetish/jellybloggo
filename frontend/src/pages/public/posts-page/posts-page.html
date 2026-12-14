@@ -1,13 +1,32 @@
 @if (store.pageData(); as pageData) {
-  <ul>
-    @for (post of pageData.content; track post.id) {
-      <li>
-        <h2>{{ post.title }}</h2>
-        <time>{{ post.created_at | date: 'mediumDate' }}</time>
-        @if (post.annotation) {
-          <p>{{ post.annotation }}</p>
-        }
-      </li>
-    }
-  </ul>
+  <tui-elastic-container>
+    <ul class="posts-list">
+      @for (post of pageData.content; track post.id) {
+        <li class="post-mini-card">
+          <article>
+            @if (post.thumbnail_url) {
+              <div class="media-pane">
+                <img class="post-mini-card-thumb" loading="lazy" [src]="post.thumbnail_url"/>
+              </div>
+            }
+            <div class="text-pane">
+              <!-- TODO use slug instead of id -->
+              <h5 class="post-mini-card-title">{{ post.title }}</h5>
+              <div class="post-mini-card-subtitle">
+                <time class="post-mini-card-datetime">{{ post.created_at | date: 'mediumDate' }}</time>
+                @for (tag of post.tags; track tag) {
+                  <a class="post-mini-card-tag" [routerLink]="['/posts']" [queryParams]="{tag: tag}"
+                     queryParamsHandling="replace">{{ tag }}</a>
+                }
+              </div>
+              @if (post.annotation) {
+                <app-post-content class="post-mini-card-annotation" [source]="post.annotation"
+                                  [contentType]="post.content_type"></app-post-content>
+              }
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+  </tui-elastic-container>
 }
