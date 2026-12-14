@@ -5,6 +5,7 @@ const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('../pages/public/public-root-page/public-root-page').then(m => m.PublicRootPage),
+    loadChildren: () => import('../pages/public/public-root-page/public-routes').then(m => m.publicChildRoutes),
   },
   {
     path: 'admin',

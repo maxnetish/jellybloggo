@@ -59,6 +59,26 @@ app.use((req, res, next) => {
         return;
       }
 
+      // Доставка куки, ротированных во время SSR, обратно браузеру.
+      //
+      // Во время рендеринга Angular делает серверные HTTP-запросы к бэку;
+      // при прозрачном refresh бэк может ротировать токены и прислать новые
+      // Set-Cookie — но они приходят серверному HttpClient'у Angular, а не
+      // браузеру, и браузер остался бы со старыми (протухшими) куки.
+      // authInterceptor на сервере ловит 401 и складывает такие Set-Cookie
+      // в requestContext.setCookies (он же проинжектирован в Angular как
+      // REQUEST_CONTEXT). Здесь накопленные куки записываются в ответ браузеру.
+      //
+      // Нюанс: res.setHeader('set-cookie', ...) заменяет заголовок, а не
+      // добавляет к нему, а writeResponseToNodeResponse сам вызывает
+      // res.setHeader для каждого заголовка SSR-ответа. Поэтому:
+      // - если у ответа УЖЕ есть свои set-cookie, временно подменяем
+      //   res.setHeader обёрткой, которая при первой записи set-cookie
+      //   склеивает существующее значение с накопленными куки
+      //   (флаг setHeaderModified защищает от повторного склеивания);
+      // - если set-cookie нет — пишем накопленные напрямую, без подмены.
+      // finally восстанавливает оригинальный setHeader, чтобы обёртка не
+      // влияла на последующие записи этого же res (keep-alive, middleware).
       if (requestContext.setCookies.length > 0) {
         const originalSetHeader = res.setHeader.bind(res);
         let setHeaderModified = false;

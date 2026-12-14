@@ -7,6 +7,7 @@ import {
 } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from '../common/auth/auth.interceptor';
+import { ssrCookieInterceptor } from '../common/auth/ssr-cookie.interceptor';
 
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
@@ -17,7 +18,7 @@ import { provideTaiga, TuiRoot } from '@taiga-ui/core';
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, ssrCookieInterceptor])),
     provideTaiga(),
   ],
   bootstrap: [App],
