@@ -484,6 +484,67 @@ func (h *PostHandler) UpdatePostStatus(w http.ResponseWriter, r *http.Request) {
 	validation.RespondJSON(w, http.StatusOK, PostToResponse(updated))
 }
 
+// DeletePost permanently deletes a post. Admin only.
+// @Summary Delete a post
+// @Description Permanently deletes a post. Requires admin role. This action cannot be undone.
+// @Tags posts
+// @Security BearerAuth
+// @Param id path string true "Post ID"
+// @Success 204 "Post deleted"
+// @Failure 401 {object} validation.ErrorResponse "Not authenticated"
+// @Failure 403 {object} validation.ErrorResponse "Forbidden - admin role required"
+// @Failure 404 {object} validation.ErrorResponse "Not found"
+// @Failure 500 {object} validation.ErrorResponse "Internal server error"
+// @Router /api/posts/{id} [delete]
+func (h *PostHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value("userID").(string)
+	if !ok || userID == "" {
+		validation.RespondJSON(w, http.StatusUnauthorized, validation.ErrorResponse{
+			Error: "not authenticated",
+			Code:  "NOT_AUTHENTICATED",
+		})
+		return
+	}
+
+	actor, err := h.userRepo.GetByID(r.Context(), userID)
+	if err != nil || actor == nil {
+		validation.RespondJSON(w, http.StatusForbidden, validation.ErrorResponse{
+			Error: "forbidden",
+			Code:  "FORBIDDEN",
+		})
+		return
+	}
+
+	// Удаление безвозвратно, поэтому право есть только у админа —
+	// в отличие от PATCH-хендлеров, владельца здесь недостаточно.
+	if !actor.HasRole("admin") {
+		validation.RespondJSON(w, http.StatusForbidden, validation.ErrorResponse{
+			Error: "forbidden - admin role required",
+			Code:  "FORBIDDEN",
+		})
+		return
+	}
+
+	postID := chi.URLParam(r, "id")
+
+	if err := h.postRepo.Delete(r.Context(), postID); err != nil {
+		if errors.Is(err, ErrPostNotFound) {
+			validation.RespondJSON(w, http.StatusNotFound, validation.ErrorResponse{
+				Error: "not found",
+				Code:  "NOT_FOUND",
+			})
+			return
+		}
+		validation.RespondJSON(w, http.StatusInternalServerError, validation.ErrorResponse{
+			Error: "internal error",
+			Code:  "INTERNAL_ERROR",
+		})
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // UpdatePostVisibility changes the visibility of an existing post.
 // @Summary Change post visibility
 // @Description Changes who can see the post once it is published. Admin can change any post, author can change only own posts.

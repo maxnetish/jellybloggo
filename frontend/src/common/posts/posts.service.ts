@@ -56,7 +56,7 @@ export class PostsService {
    * @see GET /api/posts/{id}
    */
   getById({ id }: { id: string }): Observable<PostResponse> {
-    return this.http.get<PostResponse>(`${this.baseUrl}/${encodeURIComponent(id)}`);
+    return this.http.get<PostResponse>(`${this.baseUrl}/${id}`);
   }
 
   /**
@@ -98,5 +98,15 @@ export class PostsService {
     request: UpdateVisibilityRequest;
   }): Observable<PostResponse> {
     return this.http.patch<PostResponse>(`${this.baseUrl}/${id}/visibility`, request);
+  }
+
+  /**
+   * Безвозвратное удаление публикации (только для админа).
+   *
+   * @see backend/internal/posts/handler.go — метод DeletePost
+   * @see DELETE /api/posts/{id}
+   */
+  deletePost({ id }: { id: string }): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 }

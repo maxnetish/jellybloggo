@@ -66,6 +66,7 @@ describe('PostsStore', () => {
   let updateStatus: ReturnType<typeof vi.fn>;
   let updateVisibility: ReturnType<typeof vi.fn>;
   let upsert: ReturnType<typeof vi.fn>;
+  let deletePost: ReturnType<typeof vi.fn>;
   let open: ReturnType<typeof vi.fn>;
 
   function createStore() {
@@ -75,6 +76,7 @@ describe('PostsStore', () => {
     upsert = vi.fn(({ request }: { request: { id: string; title: string } }) =>
       of(postResponse(request.id, { title: request.title })),
     );
+    deletePost = vi.fn(() => of(undefined));
     open = vi.fn(() => of(undefined));
 
     TestBed.configureTestingModule({
@@ -82,7 +84,7 @@ describe('PostsStore', () => {
         PostsStore,
         {
           provide: PostsService,
-          useValue: { getPosts, updateStatus, updateVisibility, upsert },
+          useValue: { getPosts, updateStatus, updateVisibility, upsert, deletePost },
         },
         { provide: TuiNotificationService, useValue: { open } },
       ],
@@ -220,6 +222,28 @@ describe('PostsStore', () => {
 
     expect(open).toHaveBeenCalled();
     expect(store.content()).toEqual([post('1')]);
+  });
+
+  it('deletePost deletes via the service and reloads the list', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    store.deletePost('1');
+
+    expect(deletePost).toHaveBeenCalledWith({ id: '1' });
+    expect(getPosts).toHaveBeenCalledTimes(2); // initial load + reload
+  });
+
+  it('deletePost shows a notification on error', () => {
+    const store = createStore();
+    store.commitCriteria({}); // loads the initial list
+
+    deletePost.mockReturnValue(throwError(() => new Error('boom')));
+
+    store.deletePost('1');
+
+    expect(open).toHaveBeenCalled();
+    expect(getPosts).toHaveBeenCalledTimes(1); // no reload after an error
   });
 
   it('importPosts upserts requests one by one and reloads the list', () => {

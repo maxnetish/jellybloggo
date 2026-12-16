@@ -203,6 +203,19 @@ export const PostsStore = signalStore(
             .subscribe();
         },
       ),
+      /** Безвозвратное удаление публикации; в случае успеха список перезагружается. */
+      deletePost: signalMethod<string>((id) => {
+        postsService
+          .deletePost({ id })
+          .pipe(
+            tap(() => reload()),
+            catchError((error: unknown) => {
+              onError(error, 'Error deleting post');
+              return of(undefined);
+            }),
+          )
+          .subscribe();
+      }),
       /**
        * Импорт публикаций: upsert по очереди, ошибка одной не прерывает остальные;
        * в конце список перезагружается с текущей пагинацией.

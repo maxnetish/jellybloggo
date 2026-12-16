@@ -919,6 +919,39 @@ paths:
       tags:
       - posts
   /api/posts/{id}:
+    delete:
+      description: Permanently deletes a post. Requires admin role. This action cannot
+        be undone.
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Post deleted
+        "401":
+          description: Not authenticated
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "403":
+          description: Forbidden - admin role required
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/validation.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a post
+      tags:
+      - posts
     get:
       description: Returns full post data. Admin can get any post, author can get
         only own posts.

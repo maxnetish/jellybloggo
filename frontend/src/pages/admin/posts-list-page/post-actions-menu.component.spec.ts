@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideTaiga, TuiRoot } from '@taiga-ui/core';
+import { provideTaiga, TuiDialogService, TuiRoot } from '@taiga-ui/core';
+import { Observable, of } from 'rxjs';
 import { PostSummary } from '../../../common/posts/model/post-summary';
 import { PostActionsMenuComponent } from './post-actions-menu.component';
 import { PostsStore } from './posts.store';
@@ -25,26 +26,35 @@ function post(overrides: Partial<PostSummary> = {}): PostSummary {
   imports: [TuiRoot, PostActionsMenuComponent],
   template: `
     <tui-root>
-      <app-post-actions-menu [post]="current" />
+      <app-post-actions-menu [canDelete]="canDelete" [post]="current" />
     </tui-root>
   `,
 })
 class Host {
   current: PostSummary = post();
+  canDelete = false;
 }
 
 describe('PostActionsMenuComponent', () => {
   let fixture: ComponentFixture<Host>;
   let updateStatus: ReturnType<typeof vi.fn>;
   let updateVisibility: ReturnType<typeof vi.fn>;
+  let deletePost: ReturnType<typeof vi.fn>;
+  let open: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     updateStatus = vi.fn();
     updateVisibility = vi.fn();
+    deletePost = vi.fn();
+    open = vi.fn((): Observable<boolean> => of(true));
 
     await TestBed.configureTestingModule({
       imports: [Host],
-      providers: [provideTaiga(), { provide: PostsStore, useValue: { updateStatus, updateVisibility } }],
+      providers: [
+        provideTaiga(),
+        { provide: PostsStore, useValue: { updateStatus, updateVisibility, deletePost } },
+        { provide: TuiDialogService, useValue: { open } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Host);
@@ -170,5 +180,65 @@ describe('PostActionsMenuComponent', () => {
 
     expect(updateVisibility).toHaveBeenCalledWith({ id: '1', visibility: 'public' });
     expect(radio('public')).toBeNull(); // menu is closed
+  });
+
+  it('hides the delete button by default', async () => {
+    await openMenu();
+
+    expect(menuItem('Delete')).toBeNull();
+  });
+
+  it('shows a destructive delete button when canDelete is set', async () => {
+    fixture.componentInstance.canDelete = true;
+    fixture.detectChanges();
+    await openMenu();
+
+    const button = menuItem('Delete');
+    expect(button).toBeTruthy();
+    expect(button?.getAttribute('appearance')).toBe('secondary-destructive');
+  });
+
+  it('deletes the post after confirmation', async () => {
+    fixture.componentInstance.canDelete = true;
+    fixture.detectChanges();
+    await openMenu();
+
+    menuItem('Delete')?.click();
+    await fixture.whenStable();
+
+    const [, options] = open.mock.calls[0];
+
+    expect(options.label).toBe('Delete post');
+    expect(options.data.yes).toBe('Delete');
+    expect(options.data.no).toBe('Cancel');
+    expect(options.data.appearance).toBe('primary-destructive');
+    expect(deletePost).toHaveBeenCalledWith('1');
+  });
+
+  it('does not delete the post when confirmation is cancelled', async () => {
+    open.mockReturnValue(of(false));
+    fixture.componentInstance.canDelete = true;
+    fixture.detectChanges();
+    await openMenu();
+
+    menuItem('Delete')?.click();
+    await fixture.whenStable();
+
+    expect(deletePost).not.toHaveBeenCalled();
+  });
+
+  it('escapes the title before rendering confirm content as HTML', async () => {
+    fixture.componentInstance.current = post({ title: '<img src=x onerror="alert(1)">' });
+    fixture.componentInstance.canDelete = true;
+    fixture.detectChanges();
+    await openMenu();
+
+    menuItem('Delete')?.click();
+    await fixture.whenStable();
+
+    const [, options] = open.mock.calls[0];
+
+    expect(options.data.content).toContain('&#60;img');
+    expect(options.data.content).not.toContain('<img');
   });
 });

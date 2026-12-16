@@ -156,7 +156,7 @@
                     </span>
                   </td>
                   <td>
-                    <app-post-actions-menu [post]="post"/>
+                    <app-post-actions-menu [canDelete]="isAdmin()" [post]="post"/>
                   </td>
                 </tr>
               } @empty {

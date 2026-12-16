@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TuiButton, TuiDropdown, TuiRadio } from '@taiga-ui/core';
-import { TuiBlock } from '@taiga-ui/kit';
+import { TuiButton, TuiDialogService, TuiDropdown, TuiRadio } from '@taiga-ui/core';
+import { TuiBlock, TUI_CONFIRM, TuiConfirmData } from '@taiga-ui/kit';
+import { filter } from 'rxjs';
 import { PostSummary } from '../../../common/posts/model/post-summary';
 import { PostStatus, PostVisibility, postVisibilityMap } from '../../../common/posts/model/post-response';
 import { PostsStore } from './posts.store';
@@ -9,8 +10,16 @@ import { PostsStore } from './posts.store';
 let nextMenuId = 0;
 
 /**
- * Бургер-менед строки публикаций: публикация/снятие публикации и смена
- * видимости — оба действия уходят через PostsStore.
+ * TuiConfirm рендерит content через innerHTML, поэтому заголовок публикации
+ * обязательно экранируется.
+ */
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+/**
+ * Бургер-менед строки публикаций: публикация/снятие публикации, смена
+ * видимости и безвозвратное удаление — все действия уходят через PostsStore.
  *
  * Контент — произвольный (кнопки + радиогруппа), поэтому обычный контейнер,
  * а не `tui-data-list`: последний рассчитан на список опций (`tuiOption`) и
@@ -79,6 +88,18 @@ let nextMenuId = 0;
             {{ postVisibilityMap[option].label }}
           </label>
         }
+        @if (canDelete()) {
+          <hr />
+          <button
+            appearance="secondary-destructive"
+            size="s"
+            tuiButton
+            type="button"
+            (click)="onDelete()"
+          >
+            Delete
+          </button>
+        }
       </div>
     </ng-template>
   `,
@@ -101,9 +122,12 @@ let nextMenuId = 0;
 })
 export class PostActionsMenuComponent {
   readonly post = input.required<PostSummary>();
+  /** Показывать кнопку удаления; передаётся родителем (только для админа). */
+  readonly canDelete = input(false);
 
   // Provided by parent component
   private readonly postsStore = inject(PostsStore);
+  private readonly dialogs = inject(TuiDialogService);
 
   protected readonly postVisibilityMap = postVisibilityMap;
 
@@ -144,5 +168,24 @@ export class PostActionsMenuComponent {
     this.visibility.set(option);
     this.postsStore.updateVisibility({ id: this.post().id, visibility: option });
     this.open.set(false);
+  }
+
+  /** Спрашивает подтверждение и после него отправляет безвозвратное удаление через стор. */
+  protected onDelete(): void {
+    this.open.set(false);
+
+    this.dialogs
+      .open<boolean>(TUI_CONFIRM, {
+        label: 'Delete post',
+        size: 's',
+        data: {
+          content: `Permanently delete post <strong>${escapeHtml(this.post().title)}</strong>? This action cannot be undone.`,
+          yes: 'Delete',
+          no: 'Cancel',
+          appearance: 'primary-destructive',
+        } satisfies TuiConfirmData,
+      })
+      .pipe(filter(Boolean))
+      .subscribe(() => this.postsStore.deletePost(this.post().id));
   }
 }

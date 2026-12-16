@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -15,12 +16,16 @@ type PostRepository interface {
 	Update(ctx context.Context, post *Post) (*Post, error)
 	UpdateVisibility(ctx context.Context, id string, visibility string) (*Post, error)
 	UpdateStatus(ctx context.Context, id string, status string) (*Post, error)
+	Delete(ctx context.Context, id string) error
 	UpsertTags(ctx context.Context, tags []string) error
 	SetPostTags(ctx context.Context, postID string, tags []string) error
 	GetTagsByPostID(ctx context.Context, postID string) ([]string, error)
 	List(ctx context.Context, params ListParams) ([]*Post, int, error)
 	TagCounts(ctx context.Context, viewerOwnerID string, limit int) ([]TagCount, error)
 }
+
+// ErrPostNotFound возвращается Delete, когда публикации с указанным ID нет.
+var ErrPostNotFound = errors.New("post not found")
 
 type postRepository struct {
 	db *sql.DB
@@ -156,6 +161,20 @@ func (r *postRepository) UpdateStatus(ctx context.Context, id string, status str
 	}
 
 	return r.GetByID(ctx, id)
+}
+
+// Delete удаляет публикацию безвозвратно. Связи с тегами в post_tags
+// сотруются каскадно (FK ON DELETE CASCADE); attachments хранятся
+// JSON-колонкой в самой строке и удаляются вместе с ней.
+func (r *postRepository) Delete(ctx context.Context, id string) error {
+	result, err := r.db.ExecContext(ctx, `DELETE FROM posts WHERE id = ?`, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete post: %w", err)
+	}
+	if rows, _ := result.RowsAffected(); rows == 0 {
+		return ErrPostNotFound
+	}
+	return nil
 }
 
 func (r *postRepository) UpsertTags(ctx context.Context, tags []string) error {
