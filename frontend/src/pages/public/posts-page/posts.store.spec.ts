@@ -12,6 +12,7 @@ function post(id: string): PostSummary {
     id,
     author: 'alice',
     title: `Post ${id}`,
+    slug: `post-${id}`,
     status: 'published',
     visibility: 'public',
     tags: [],

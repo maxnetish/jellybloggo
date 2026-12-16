@@ -10,6 +10,7 @@ function post(overrides: Partial<PostSummary> = {}): PostSummary {
     id: '1',
     author: 'alice',
     title: 'Hello world',
+    slug: 'hello-world',
     status: 'draft',
     visibility: 'private',
     tags: [],

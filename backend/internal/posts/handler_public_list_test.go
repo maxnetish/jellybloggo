@@ -176,6 +176,25 @@ func TestListPublicPosts_ContentTypePresent(t *testing.T) {
 	}
 }
 
+// TestListPublicPosts_SlugPresent verifies that the summary DTO carries
+// the post slug on both the public list and the admin list.
+func TestListPublicPosts_SlugPresent(t *testing.T) {
+	ts := testutil.NewTestServer(t)
+
+	pub := createTaggedPost(t, ts, ts.Author.UserID, "published", "public", "a")
+
+	lr := getPublicList(t, ts.URL()+"/api/public/posts", nil)
+	if len(lr.Content) != 1 || lr.Content[0].Slug != pub.Slug {
+		t.Errorf("public list: want slug=%s, got %+v", pub.Slug, lr.Content)
+	}
+
+	// Админский список тех же данных тоже должен нести slug.
+	adminLR := getPublicList(t, ts.URL()+"/api/posts", ts.Author.Cookies)
+	if len(adminLR.Content) != 1 || adminLR.Content[0].Slug != pub.Slug {
+		t.Errorf("admin list: want slug=%s, got %+v", pub.Slug, adminLR.Content)
+	}
+}
+
 // TestListPublicPosts_ValidationErrors verifies that malformed query params
 // produce the same 400 VALIDATION_ERROR shape as the admin list.
 func TestListPublicPosts_ValidationErrors(t *testing.T) {

@@ -16,6 +16,7 @@ const post: PostSummary = {
   id: 'abc123',
   author: 'alice',
   title: 'Hello world',
+  slug: 'hello-world',
   status: 'draft',
   visibility: 'private',
   tags: ['tag1', 'tag2'],

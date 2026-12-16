@@ -3,7 +3,7 @@ import { PostContentType } from './post-content-type';
 
 /**
  * Краткая карточка публикации для списика GET /api/posts.
- * Отличается от PostResponse отсутствием content, content_type, slug,
+ * Отличается от PostResponse отсутствием content,
  * attachments и owner_id — для редактирования нужен полный PostResponse
  * через GET /api/posts/{id}.
  *
@@ -16,6 +16,9 @@ export interface PostSummary {
   author: string | null;
 
   title: string;
+
+  /** URL-идентификатор публикации, глобально уникален. */
+  slug: string;
 
   annotation?: string | null;
 

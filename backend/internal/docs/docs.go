@@ -1719,6 +1719,10 @@ const docTemplate = `{
                     "description": "ID — идентификатор публикации.",
                     "type": "string"
                 },
+                "slug": {
+                    "description": "Slug — URL-идентификатор публикации, глобально уникален.",
+                    "type": "string"
+                },
                 "status": {
                     "description": "Status — статус: draft или published.",
                     "type": "string"

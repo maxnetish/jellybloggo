@@ -97,7 +97,7 @@ type CreatePostRequest struct {
 
 // PostResponse — полная публикация, возвращаемая POST /api/posts и GET /api/posts/{id}.
 // Используется для заполнения формы редактирования (в отличие от PostSummaryResponse,
-// здесь есть content, content_type, slug и attachments).
+// здесь есть content, attachments и owner_id).
 type PostResponse struct {
 	// ID — идентификатор публикации, совпадает с ID из запроса на создание/обновление.
 	ID string `json:"id"`
@@ -167,7 +167,7 @@ type PostListResponse struct {
 }
 
 // PostSummaryResponse — краткая карточка публикации для GET /api/posts.
-// Намеренно не содержит content, content_type, slug, attachments и owner_id —
+// Намеренно не содержит content, attachments и owner_id —
 // для редактирования нужно получать полный PostResponse через GET /api/posts/{id}.
 type PostSummaryResponse struct {
 	// ID — идентификатор публикации.
@@ -178,6 +178,9 @@ type PostSummaryResponse struct {
 
 	// Title — заголовок публикации.
 	Title string `json:"title"`
+
+	// Slug — URL-идентификатор публикации, глобально уникален.
+	Slug string `json:"slug"`
 
 	// Annotation — краткое описание, может отсутствовать.
 	Annotation *string `json:"annotation,omitempty"`
@@ -260,6 +263,7 @@ func PostToSummaryResponse(p *Post) PostSummaryResponse {
 		ID:           p.ID,
 		Author:       p.Author,
 		Title:        p.Title,
+		Slug:         p.Slug,
 		Annotation:   p.Annotation,
 		ThumbnailURL: p.ThumbnailURL,
 		Status:       p.Status,
