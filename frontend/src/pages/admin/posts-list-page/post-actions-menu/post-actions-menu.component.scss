@@ -1,0 +1,13 @@
+.post-actions-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-inline-size: 14rem;
+  padding: 0.5rem;
+}
+
+hr {
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--tui-border-normal);
+}

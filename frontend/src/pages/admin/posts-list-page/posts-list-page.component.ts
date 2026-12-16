@@ -30,7 +30,7 @@ import {
   createPostsFilterForm,
   postsFilterFormToCriteria,
 } from './posts-list-page-filter.form';
-import { PostActionsMenuComponent } from './post-actions-menu.component';
+import { PostActionsMenuComponent } from './post-actions-menu/post-actions-menu.component';
 import { PostsStore } from './posts.store';
 
 @Component({

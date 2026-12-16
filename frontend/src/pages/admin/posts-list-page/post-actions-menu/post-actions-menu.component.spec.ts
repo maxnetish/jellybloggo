@@ -2,9 +2,9 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTaiga, TuiDialogService, TuiRoot } from '@taiga-ui/core';
 import { Observable, of } from 'rxjs';
-import { PostSummary } from '../../../common/posts/model/post-summary';
+import { PostSummary } from '../../../../common/posts/model/post-summary';
 import { PostActionsMenuComponent } from './post-actions-menu.component';
-import { PostsStore } from './posts.store';
+import { PostsStore } from '../posts.store';
 
 function post(overrides: Partial<PostSummary> = {}): PostSummary {
   return {

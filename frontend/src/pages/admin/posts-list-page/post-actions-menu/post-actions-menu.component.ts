@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { TuiButton, TuiDialogService, TuiDropdown, TuiRadio } from '@taiga-ui/core';
 import { TuiBlock, TUI_CONFIRM, TuiConfirmData } from '@taiga-ui/kit';
 import { filter } from 'rxjs';
-import { PostSummary } from '../../../common/posts/model/post-summary';
-import { PostStatus, PostVisibility, postVisibilityMap } from '../../../common/posts/model/post-response';
-import { PostsStore } from './posts.store';
+import { PostSummary } from '../../../../common/posts/model/post-summary';
+import { PostStatus, PostVisibility, postVisibilityMap } from '../../../../common/posts/model/post-response';
+import { PostsStore } from '../posts.store';
 
 let nextMenuId = 0;
 
@@ -35,89 +35,8 @@ function escapeHtml(value: string): string {
 @Component({
   selector: 'app-post-actions-menu',
   imports: [FormsModule, TuiBlock, TuiButton, TuiDropdown, TuiRadio],
-  template: `
-    <button
-      tuiIconButton
-      appearance="flat"
-      iconStart="@tui.menu"
-      size="s"
-      type="button"
-      aria-label="Post actions"
-      [tuiDropdown]="menu"
-      [tuiDropdownOpen]="open()"
-      (tuiDropdownOpenChange)="onOpenChange($event)"
-    ></button>
-
-    <ng-template #menu>
-      <div class="post-actions-menu">
-        @if (post().status === 'draft') {
-          <button
-            appearance="secondary-destructive"
-            size="s"
-            tuiButton
-            type="button"
-            (click)="onStatusChange('published')"
-          >
-            Publish
-          </button>
-        } @else {
-          <button
-            appearance="secondary-grayscale"
-            size="s"
-            tuiButton
-            type="button"
-            (click)="onStatusChange('draft')"
-          >
-            Unpublish
-          </button>
-        }
-        <hr />
-        @for (option of visibilityOptions; track option) {
-          <label tuiBlock="s">
-            <input
-              size="s"
-              tuiRadio
-              type="radio"
-              [name]="radioName"
-              [attr.name]="radioName"
-              [value]="option"
-              [attr.value]="option"
-              [ngModel]="visibility()"
-              (ngModelChange)="onVisibilityChange(option)"
-            />
-            {{ postVisibilityMap[option].label }}
-          </label>
-        }
-        @if (canDelete()) {
-          <hr />
-          <button
-            appearance="secondary-destructive"
-            size="s"
-            tuiButton
-            type="button"
-            (click)="onDelete()"
-          >
-            Delete
-          </button>
-        }
-      </div>
-    </ng-template>
-  `,
-  styles: `
-    .post-actions-menu {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      min-inline-size: 14rem;
-      padding: 0.5rem;
-    }
-
-    hr {
-      margin: 0;
-      border: none;
-      border-top: 1px solid var(--tui-border-normal);
-    }
-  `,
+  templateUrl: './post-actions-menu.component.html',
+  styleUrl: './post-actions-menu.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PostActionsMenuComponent {
