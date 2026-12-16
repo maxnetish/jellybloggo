@@ -33,15 +33,17 @@ export class PublicPostsService {
    */
   getPublicPosts({
     page,
+    per_page,
     tag,
   }: {
     page: number;
+    per_page: number;
     tag: string | null;
   }): Observable<PaginatedResponse<PostSummary>> {
     return this.http.get<PaginatedResponse<PostSummary>>(this.baseUrl, {
       params: {
         page,
-        per_page: 10,
+        per_page,
         ...(tag ? { tags: tag } : {}),
       },
     });

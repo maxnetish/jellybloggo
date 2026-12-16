@@ -56,7 +56,7 @@ describe('PostsStore', () => {
 
     expect(store.page()).toBe(2);
     expect(store.tag()).toBeNull();
-    expect(getPublicPosts).toHaveBeenCalledWith({ page: 2, tag: null });
+    expect(getPublicPosts).toHaveBeenCalledWith({ page: 2, per_page: 10, tag: null });
     expect(store.pageData()).toEqual(response);
   });
 
@@ -66,7 +66,7 @@ describe('PostsStore', () => {
     store.loadPosts({ page: 1, tag: 'Venice' });
 
     expect(store.tag()).toBe('Venice');
-    expect(getPublicPosts).toHaveBeenCalledWith({ page: 1, tag: 'Venice' });
+    expect(getPublicPosts).toHaveBeenCalledWith({ page: 1, per_page: 10, tag: 'Venice' });
   });
 
   it('consumes the transfer state cache once, then refetches on the next load', () => {

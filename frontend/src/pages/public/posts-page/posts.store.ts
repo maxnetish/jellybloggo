@@ -12,6 +12,7 @@ type PublicPostsState = {
   pageData: PaginatedResponse<PostSummary> | null;
   /** Страница пейджинации, 1-based (совпадает с семантикой бэка). */
   page: number;
+  per_page: number;
   /** Тег для фильтрации или null. */
   tag: string | null;
 };
@@ -19,6 +20,7 @@ type PublicPostsState = {
 const initialState: PublicPostsState = {
   pageData: null,
   page: 1,
+  per_page: 10,
   tag: null,
 };
 
@@ -51,7 +53,11 @@ export const PostsStore = signalStore(
         }
 
         publicPostsService
-          .getPublicPosts({ page, tag })
+          .getPublicPosts({
+            page,
+            per_page: store.per_page(),
+            tag,
+          })
           .pipe(
             tap((pageData) => {
               if (isPlatformServer(platformId)) {
