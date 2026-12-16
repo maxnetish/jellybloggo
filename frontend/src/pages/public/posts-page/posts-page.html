@@ -10,8 +10,11 @@
               </div>
             }
             <div class="text-pane">
-              <!-- TODO use slug instead of id -->
-              <h5 class="post-mini-card-title">{{ post.title }}</h5>
+                <h5 class="post-mini-card-title">
+                  <a class="title-link" [routerLink]="['/post', post.slug]">
+                    {{ post.title }}
+                  </a>
+                </h5>
               <div class="post-mini-card-subtitle">
                 <time class="post-mini-card-datetime">{{ post.created_at | date: 'mediumDate' }}</time>
                 @for (tag of post.tags; track tag) {
